@@ -1,456 +1,332 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Camera,
   Upload,
-  X,
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
   Eye,
   Activity,
   Layers,
-  Clock,
   ShieldCheck,
   FileText,
   Printer,
-  ChevronRight,
   ArrowRight,
-  ArrowDown,
-  Sparkles,
-  Info,
   Scale,
   ThermometerSnowflake,
-  Fish,
   SlidersHorizontal,
   Table as TableIcon,
   LayoutGrid,
   Award,
-  Check,
-  Shell,
-  CircleDot,
+  Home,
+  BookOpen,
+  Database,
+  ChevronLeft,
+  ChevronRight,
+  Trash2,
+  Image as ImageIcon,
+  BarChart3,
 } from "lucide-react";
 import {
   analyzeImage,
   InvalidSeafoodImageError,
   type AnalyzeResult,
 } from "@/lib/freshnessAnalyzer";
-import { SEAFOOD_TYPES, type SeafoodTypeId } from "@/data/freshscan_taxonomy";
-
-const VIDEO_URL = "/ocean.mp4";
-
-// =========================================================================
-// BESPOKE HIGH-END LOGO COMPONENT (Responsive for Mobile & Desktop)
-// =========================================================================
-function FreshScanLogo({
-  className = "",
-  size = "md",
-}: {
-  className?: string;
-  size?: "sm" | "md" | "lg";
-}) {
-  const iconSize = size === "sm" ? "w-8 h-8" : size === "lg" ? "w-13 h-13" : "w-10 h-10 sm:w-11 sm:h-11";
-  const titleSize = size === "sm" ? "text-base" : size === "lg" ? "text-2xl" : "text-lg sm:text-xl";
-  const subSize = size === "sm" ? "text-[8px]" : size === "lg" ? "text-xs" : "text-[9px] sm:text-[10px]";
-
-  return (
-    <div className={`flex items-center gap-2 sm:gap-3 select-none ${className}`}>
-      {/* Bespoke Marine AI Emblem */}
-      <div
-        className={`relative ${iconSize} rounded-2xl bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 p-[1.5px] border border-sky-400/40 shadow-xl shadow-sky-950/50 flex items-center justify-center overflow-hidden shrink-0 group`}
-      >
-        <div className="absolute inset-0 bg-sky-500/10 rounded-2xl group-hover:bg-sky-500/25 transition-colors" />
-        <svg
-          viewBox="0 0 48 48"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-full p-1 sm:p-1.5 relative z-10"
-        >
-          {/* Precision Scanner Ring */}
-          <circle
-            cx="24"
-            cy="24"
-            r="19"
-            stroke="url(#logo_orbit)"
-            strokeWidth="1.6"
-            strokeDasharray="4 2"
-            className="opacity-70 animate-[spin_24s_linear_infinite]"
-          />
-          {/* Dynamic Ocean Wave & Marine Fish Silhouette */}
-          <path
-            d="M9 24C13 16 21 14 27 18C33 22 37 19 41 16C39 24 34 30 27 31C19 32 13 28 9 24Z"
-            fill="url(#logo_wave)"
-          />
-          {/* Fish Eye Sensor Node */}
-          <circle cx="34" cy="21" r="2.2" fill="#38bdf8" />
-          <circle cx="34" cy="21" r="1" fill="#ffffff" />
-          {/* Hydrodynamic Bottom Fin Curve */}
-          <path
-            d="M14 28C18 33 25 34 32 30"
-            stroke="#38bdf8"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          {/* AI Precision Sparkle */}
-          <path
-            d="M24 7L25.2 12.2L30 13.5L25.2 14.8L24 20L22.8 14.8L18 13.5L22.8 12.2L24 7Z"
-            fill="#ffffff"
-          />
-          <defs>
-            <linearGradient id="logo_orbit" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#38bdf8" />
-              <stop offset="0.5" stopColor="#0284c7" />
-              <stop offset="1" stopColor="#0d9488" />
-            </linearGradient>
-            <linearGradient id="logo_wave" x1="9" y1="14" x2="41" y2="31" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#0284c7" />
-              <stop offset="0.5" stopColor="#0ea5e9" />
-              <stop offset="1" stopColor="#38bdf8" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-
-      <div className="flex flex-col text-left">
-        <div className="flex items-center gap-1.5">
-          <span className={`${titleSize} font-bold tracking-tight text-white leading-none`}>
-            FRESH<span className="text-sky-400">SCAN</span>
-          </span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 leading-none">
-            AI
-          </span>
-        </div>
-        <span className={`${subSize} text-slate-300 tracking-wider uppercase font-medium mt-0.5 sm:mt-1 truncate max-w-[170px] sm:max-w-none`}>
-          ระบบประเมินมาตรฐานความสดอาหารทะเล
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// Smooth Stagger Component
-function Stagger({
-  visible,
-  delay = 0,
-  children,
-  className = "",
-}: {
-  visible: boolean;
-  delay?: number;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={className}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(20px)",
-        transition: `opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
+import { prepareImageForAnalysis } from "@/lib/imageResize";
+import {
+  SEAFOOD_TYPES,
+  FRESHNESS_GRADES,
+  type SeafoodTypeId,
+  type FreshnessGrade,
+} from "@/data/freshscan_taxonomy";
+import { FreshScanSeal, SeafoodCategoryIcon } from "@/components/FreshScanIcons";
+import sampleFishImg from "@/assets/fish-sample.jpg";
 
 // =========================================================================
-// COMPREHENSIVE ORGANOLEPTIC QIM CRITERIA DATA
+// ORGANOLEPTIC QIM CRITERIA DATA (5 DIMENSIONS)
 // =========================================================================
-interface QIMCriterion {
+interface QIMCriterionSpec {
   id: string;
+  shortTh: string;
   nameTh: string;
   nameEn: string;
   icon: typeof Eye;
   maxDemerit: number;
-  gradeA: {
-    title: string;
-    description: string;
-    points: number;
-    status: string;
-  };
-  gradeB: {
-    title: string;
-    description: string;
-    points: number;
-    status: string;
-  };
-  gradeC: {
-    title: string;
-    description: string;
-    points: number;
-    status: string;
-  };
+  gradeA: { title: string; description: string; points: number; status: string };
+  gradeB: { title: string; description: string; points: number; status: string };
+  gradeC: { title: string; description: string; points: number; status: string };
 }
 
-const QIM_CRITERIA: QIMCriterion[] = [
+const QIM_CRITERIA: QIMCriterionSpec[] = [
   {
     id: "eyes",
+    shortTh: "เลนส์ตา",
     nameTh: "เลนส์ตาและกระจกตา",
     nameEn: "Eyes & Corneal Clarity",
     icon: Eye,
-    maxDemerit: 3,
+    maxDemerit: 4,
     gradeA: {
       title: "ตานูน กลม ใสเป็นประกาย ม่านตาดำสนิท",
       description: "กระจกตานูนใส ไร้รอยบุ๋ม ไร้ฝ้าขุ่น เลนส์ตาโปร่งแสง มองเห็นม่านตาดำชัดเจน",
       points: 0,
-      status: "ผ่านเกณฑ์รับรองความสดพรีเมียม",
+      status: "ผ่านเกณฑ์ระดับพรีเมียม",
     },
     gradeB: {
-      title: "ตาราบลงเล็กน้อย เริ่มมีฝ้าขุ่นจางๆ",
+      title: "ตาราบลงเล็กน้อย เริ่มมีฝ้าขุ่นจาง",
       description: "กระจกตาเริ่มแบนราบ มีฝ้าสีเทาจางกระจายบางส่วน ม่านตามัวลงเล็กน้อย",
-      points: 1,
+      points: 2,
       status: "เกณฑ์มาตรฐานเพื่อการปรุงสุก",
     },
     gradeC: {
       title: "ตาบุ๋มลึก มีฝ้าขุ่นหนาหรือมีรอยเลือดคั่ง",
       description: "ลูกตาบุ๋มยุบตัวลงชัดเจน กระจกตาขุ่นมัวสีเทาเข้มหรือมีเลือดออกในช่องตา",
-      points: 3,
+      points: 4,
       status: "เสื่อมสภาพ ไม่ควรบริโภค",
     },
   },
   {
     id: "gills",
+    shortTh: "เหงือก",
     nameTh: "เหงือกและกลิ่นไอทะเล",
     nameEn: "Gills & Oceanic Aroma",
     icon: Activity,
     maxDemerit: 4,
     gradeA: {
       title: "สีแดงสดธรรมชาติ กลิ่นไอทะเลสดชื่น",
-      description: "แผ่นซี่เหงือกเรียงตัวเป็นระเบียบ สีแดงสดคล้ายเลือดนก เมือกใสบาง ไร้กลิ่นคาวหรือแอมโมเนีย",
+      description:
+        "แผ่นซี่เหงือกเรียงตัวเป็นระเบียบ สีแดงสดคล้ายเลือดนก เมือกใสบาง ไร้กลิ่นคาวหรือแอมโมเนีย",
       points: 0,
-      status: "ผ่านเกณฑ์รับรองความสดพรีเมียม",
+      status: "ผ่านเกณฑ์ระดับพรีเมียม",
     },
     gradeB: {
       title: "สีชมพูซีดหรือน้ำตาลแดง เมือกเริ่มขุ่น",
-      description: "สีของเหงือกเริ่มซีดลงเป็นชมพูอ่อนหรือน้ำตาลปน เมือกเริ่มเหนียวขุ่น กลิ่นจืดปนคาวอ่อนๆ",
+      description:
+        "สีของเหงือกเริ่มซีดลงเป็นชมพูอ่อนหรือน้ำตาลปน เมือกเริ่มเหนียวขุ่น กลิ่นจืดปนคาวอ่อน",
       points: 2,
       status: "เกณฑ์มาตรฐานเพื่อการปรุงสุก",
     },
     gradeC: {
       title: "สีน้ำตาลคล้ำหรือเทาหม่น เมือกเหนียวหนา กลิ่นเน่าเสีย",
-      description: "เหงือกมีสีคล้ำจัดหรือเทา เมือกเหนียวหนาเป็นลิ่ม มีกลิ่นคาวรุนแรงหรือกลิ่นแอมโมเนียชัดเจน",
+      description:
+        "เหงือกมีสีคล้ำจัดหรือเทา เมือกเหนียวหนาเป็นลิ่ม มีกลิ่นคาวรุนแรงหรือกลิ่นแอมโมเนียชัดเจน",
       points: 4,
       status: "เสื่อมสภาพ ไม่ควรบริโภค",
     },
   },
   {
     id: "skin",
+    shortTh: "ผิวหนัง",
     nameTh: "ผิวหนัง เกล็ด และเม็ดสี",
     nameEn: "Skin, Scales & Pigmentation",
     icon: Layers,
-    maxDemerit: 3,
+    maxDemerit: 4,
     gradeA: {
       title: "เกล็ดแนบสนิท แวววาว เม็ดสีสดใสชัดเจน",
-      description: "เกล็ดเรียงตัวแน่นไม่หลุดร่วง เปล่งประกายสะท้อนแสง เม็ดสีตามธรรมชาติสดใส ชุ่มชื้น",
+      description: "เกล็ดเรียงตัวแน่นไม่หลุดร่วง สะท้อนแสงได้ดี เม็ดสีตามธรรมชาติสดใส ชุ่มชื้น",
       points: 0,
-      status: "ผ่านเกณฑ์รับรองความสดพรีเมียม",
+      status: "ผ่านเกณฑ์ระดับพรีเมียม",
     },
     gradeB: {
       title: "เกล็ดเริ่มหลุดง่าย สีเริ่มด้าน เมือกขุ่นเล็กน้อย",
       description: "ความวาวของผิวลดลง เม็ดสีเริ่มซีดจาง เกล็ดเริ่มหลุดลอกเมื่อสัมผัสเล็กน้อย",
-      points: 1,
+      points: 2,
       status: "เกณฑ์มาตรฐานเพื่อการปรุงสุก",
     },
     gradeC: {
       title: "เกล็ดหลุดร่วงง่าย ผิวซีดด่าง เมือกขุ่นหนาคล้ำ",
       description: "ผิวหนังมีรอยด่างซีด เมือกขุ่นคล้ำปกคลุมหนาแน่น เกล็ดหลุดร่วงเป็นบริเวณกว้าง",
-      points: 3,
+      points: 4,
       status: "เสื่อมสภาพ ไม่ควรบริโภค",
     },
   },
   {
     id: "flesh",
+    shortTh: "กล้ามเนื้อ",
     nameTh: "ความยืดหยุ่นของกล้ามเนื้อ",
     nameEn: "Muscle Firmness & Elasticity",
     icon: ShieldCheck,
-    maxDemerit: 3,
+    maxDemerit: 4,
     gradeA: {
-      title: "กล้ามเนื้อแน่นตึง กดแล้วเด้งคืนรูปทันที",
-      description: "เส้นใยกล้ามเนื้อมีความยืดหยุ่นสูง เมื่อใช้นิ้วกดลงบนลำตัว เนื้อจะสปริงตัวคืนรูปทันทีโดยไม่ทิ้งรอยบุ๋ม",
+      title: "กล้ามเนื้อแน่นตึง กดแล้วคืนรูปทันที",
+      description:
+        "เส้นใยกล้ามเนื้อมีความยืดหยุ่นสูง เมื่อใช้นิ้วกดลงบนลำตัว เนื้อจะคืนรูปทันทีโดยไม่ทิ้งรอยบุ๋ม",
       points: 0,
-      status: "ผ่านเกณฑ์รับรองความสดพรีเมียม",
+      status: "ผ่านเกณฑ์ระดับพรีเมียม",
     },
     gradeB: {
       title: "กล้ามเนื้อเริ่มนิ่ม คืนตัวช้าเมื่อถูกกด",
-      description: "เนื้อสัมผัสเริ่มนิ่มลงเล็กน้อย เมื่อกดแล้วยังคืนรูปได้แต่ใช้เวลาช้าลง เนื้อไม่เละ",
-      points: 1,
+      description:
+        "เนื้อสัมผัสเริ่มนิ่มลงเล็กน้อย เมื่อกดแล้วยังคืนรูปได้แต่ใช้เวลาช้าลง เนื้อไม่เละ",
+      points: 2,
       status: "เกณฑ์มาตรฐานเพื่อการปรุงสุก",
     },
     gradeC: {
       title: "กล้ามเนื้อนิ่มเละ บุ๋มถาวร เนื้อแยกตัวเมื่อสัมผัส",
-      description: "เนื้อปลานิ่มเละ ยุบตัวบุ๋มถาวรไม่คืนรูป เส้นใยกล้ามเนื้อสลายตัวจนสัมผัสถึงความเปื่อยยุ่ย",
-      points: 3,
+      description:
+        "เนื้อปลานิ่มเละ ยุบตัวบุ๋มถาวรไม่คืนรูป เส้นใยกล้ามเนื้อสลายตัวจนสัมผัสถึงความเปื่อยยุ่ย",
+      points: 4,
       status: "เสื่อมสภาพ ไม่ควรบริโภค",
     },
   },
   {
     id: "belly",
+    shortTh: "ช่องท้อง",
     nameTh: "ความสมบูรณ์ของช่องท้อง",
     nameEn: "Abdominal Cavity & Viscera",
     icon: Scale,
-    maxDemerit: 3,
+    maxDemerit: 4,
     gradeA: {
       title: "ผนังช่องท้องแน่นสมบูรณ์ ท้องไม่แตก ไร้รอยช้ำ",
-      description: "โครงสร้างช่องท้องแข็งแรง แน่นตึง ไม่มีรอยฉีกขาดหรือมีน้ำเยิ้ม ไร้รอยเลือดคั่งภายใน",
+      description:
+        "โครงสร้างช่องท้องแข็งแรง แน่นตึง ไม่มีรอยฉีกขาดหรือมีน้ำเยิ้ม ไร้รอยเลือดคั่งภายใน",
       points: 0,
-      status: "ผ่านเกณฑ์รับรองความสดพรีเมียม",
+      status: "ผ่านเกณฑ์ระดับพรีเมียม",
     },
     gradeB: {
       title: "ผนังช่องท้องเริ่มนิ่ม สีภายในเริ่มเปลี่ยน ยังไม่แตก",
       description: "ผนังหน้าท้องเริ่มนิ่มลงแต่ยังคงรูปได้ ไม่แตก ไม่มีอวัยวะภายในไหลออกมา",
-      points: 1,
+      points: 2,
       status: "เกณฑ์มาตรฐานเพื่อการปรุงสุก",
     },
     gradeC: {
       title: "ผนังท้องแตก อวัยวะภายในทะลัก มีกลิ่นเน่าเสีย",
       description: "ผนังช่องท้องเปื่อยยุ่ยจนแตก มีน้ำคาวเลือดและอวัยวะภายในทะลัก ส่งกลิ่นเหม็นเน่า",
-      points: 3,
+      points: 4,
       status: "เสื่อมสภาพ ไม่ควรบริโภค",
     },
   },
 ];
 
+type MainView = "overview" | "scanner" | "criteria" | "grades";
+
+const GRADE_STYLE: Record<
+  FreshnessGrade,
+  { badge: string; box: string; accent: string; text: string }
+> = {
+  A: {
+    badge: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    box: "bg-emerald-700 text-white border-emerald-800",
+    accent: "bg-emerald-700",
+    text: "text-emerald-800",
+  },
+  B: {
+    badge: "bg-sky-50 text-sky-800 border-sky-200",
+    box: "bg-sky-700 text-white border-sky-800",
+    accent: "bg-sky-700",
+    text: "text-sky-800",
+  },
+  C: {
+    badge: "bg-amber-50 text-amber-800 border-amber-200",
+    box: "bg-amber-700 text-white border-amber-800",
+    accent: "bg-amber-700",
+    text: "text-amber-800",
+  },
+  D: {
+    badge: "bg-red-50 text-red-800 border-red-200",
+    box: "bg-red-700 text-white border-red-800",
+    accent: "bg-red-700",
+    text: "text-red-800",
+  },
+};
+
 export function App() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  // Primary Viewport Navigation (Zero outer page scrolling on mobile & desktop)
+  const [activeView, setActiveView] = useState<MainView>("overview");
 
-  // Active Grade Tab in Criteria Section
-  const [activeGradeTab, setActiveGradeTab] = useState<"A" | "B" | "C">("A");
-  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
-
-  // Scanner Suite State
-  const [scannerOpen, setScannerOpen] = useState(false);
+  // Scanner Workspace State
   const [selectedSpecies, setSelectedSpecies] = useState<SeafoodTypeId>("fish");
-  const [activeModalTab, setActiveModalTab] = useState<"certificate" | "dimensions" | "storage">("certificate");
+  const [mobileScannerStep, setMobileScannerStep] = useState<"input" | "report">("input");
+  const [activeReportTab, setActiveReportTab] = useState<"certificate" | "dimensions" | "storage">(
+    "certificate",
+  );
+  const [mobileDimPage, setMobileDimPage] = useState(0); // Paginate 5 QIM criteria cleanly on small mobile
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
+  const [scanStep, setScanStep] = useState(0);
   const [analyzeResult, setAnalyzeResult] = useState<AnalyzeResult | null>(null);
   const [validationError, setValidationError] = useState<{
     title: string;
     message: string;
   } | null>(null);
-  const [scanStep, setScanStep] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const analysisRunIdRef = useRef(0);
+  const stepTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Lock body scroll when scanner modal is open
+  const clearStepTimers = () => {
+    stepTimersRef.current.forEach((t) => clearTimeout(t));
+    stepTimersRef.current = [];
+  };
+
   useEffect(() => {
-    if (scannerOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
     return () => {
-      document.body.style.overflow = "";
+      analysisRunIdRef.current += 1;
+      clearStepTimers();
     };
-  }, [scannerOpen]);
-
-  // Smooth Scroll Progress Calculation
-  useEffect(() => {
-    const handleScroll = () => {
-      const container = containerRef.current;
-      if (!container) return;
-      const total = container.offsetHeight - window.innerHeight;
-      if (total > 0) {
-        const currentP = Math.min(1, Math.max(0, window.scrollY / total));
-        setScrollProgress(currentP);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const p = scrollProgress;
+  // QIM Criteria State
+  const [activeGradeTab, setActiveGradeTab] = useState<"A" | "B" | "C">("A");
+  const [criteriaViewMode, setCriteriaViewMode] = useState<"cards" | "table">("cards");
+  const [mobileCriterionIdx, setMobileCriterionIdx] = useState(0);
 
-  // =========================================================================
-  // DYNAMIC UNDERWATER VIDEO ATMOSPHERIC COLOR & DEPTH GRADING
-  // Responsive to scroll: surface daylight -> shallow reef -> deep coral -> abyss
-  // =========================================================================
-  const videoFilter = `brightness(${1.05 - p * 0.42}) contrast(${1.02 + p * 0.28}) saturate(${1.1 + p * 0.35}) hue-rotate(${-p * 22}deg)`;
-  const videoTransform = `scale(${1 + p * 0.16}) translateY(${-p * 50}px)`;
+  // Grades Matrix State
+  const [selectedGradeInfo, setSelectedGradeInfo] = useState<FreshnessGrade>("A");
 
-  // Sequential Section Opacities
-  const s1Opacity = p < 0.20 ? 1 : Math.max(0, 1 - (p - 0.20) / 0.08);
-
-  const s2Opacity =
-    p < 0.26
-      ? 0
-      : p < 0.34
-      ? (p - 0.26) / 0.08
-      : p < 0.50
-      ? 1
-      : Math.max(0, 1 - (p - 0.50) / 0.08);
-
-  const s3Opacity =
-    p < 0.56
-      ? 0
-      : p < 0.64
-      ? (p - 0.56) / 0.08
-      : p < 0.78
-      ? 1
-      : Math.max(0, 1 - (p - 0.78) / 0.08);
-
-  const s4Opacity =
-    p < 0.84
-      ? 0
-      : p < 0.92
-      ? (p - 0.84) / 0.08
-      : 1;
-
-  // Current Depth Atmosphere Zone Label
-  const depthZoneLabel =
-    p < 0.25
-      ? "ผิวน้ำทะเล (Sunlit Surface Zone)"
-      : p < 0.55
-      ? "ระดับน้ำตื้น (Shallow Reef Zone)"
-      : p < 0.80
-      ? "สวนปะการังน้ำลึก (Deep Coral Zone)"
-      : "ห้วงทะเลลึก (Abyssal Ocean Zone)";
-
-  // Perform AI Visual Analysis with Multi-Species Biological Validation
+  // Execute Visual Biomarker Analysis (guarded against concurrent stale results)
   const executeAnalysis = async (imgSrc: string, targetType?: SeafoodTypeId) => {
+    const runId = ++analysisRunIdRef.current;
+    clearStepTimers();
+
     setIsScanning(true);
     setScanStep(1);
     setValidationError(null);
     setAnalyzeResult(null);
+    setMobileScannerStep("report");
 
     const typeToAnalyze = targetType ?? selectedSpecies;
 
-    const step2Timer = setTimeout(() => setScanStep(2), 350);
-    const step3Timer = setTimeout(() => setScanStep(3), 700);
+    stepTimersRef.current.push(
+      setTimeout(() => {
+        if (analysisRunIdRef.current === runId) setScanStep(2);
+      }, 250),
+      setTimeout(() => {
+        if (analysisRunIdRef.current === runId) setScanStep(3);
+      }, 500),
+    );
 
     try {
       const res = await analyzeImage(imgSrc, typeToAnalyze);
-      setTimeout(() => {
-        setAnalyzeResult(res);
-        if (res.detectedTypeGuess && !targetType && res.detectedTypeGuess !== selectedSpecies) {
-          setSelectedSpecies(res.detectedTypeGuess);
-        }
-        setValidationError(null);
-        setIsScanning(false);
-        setScanStep(0);
-      }, 900);
+      if (analysisRunIdRef.current !== runId) return;
+      clearStepTimers();
+      setAnalyzeResult(res);
+      if (res.detectedTypeGuess && !targetType && res.detectedTypeGuess !== selectedSpecies) {
+        setSelectedSpecies(res.detectedTypeGuess);
+      }
+      setValidationError(null);
+      setActiveReportTab("certificate");
+      setMobileDimPage(0);
+      setIsScanning(false);
+      setScanStep(0);
     } catch (err: unknown) {
-      clearTimeout(step2Timer);
-      clearTimeout(step3Timer);
-      setTimeout(() => {
-        setIsScanning(false);
-        setScanStep(0);
-        setAnalyzeResult(null);
-        if (err instanceof InvalidSeafoodImageError) {
-          setValidationError({
-            title: err.title,
-            message: err.message,
-          });
-        } else {
-          setValidationError({
-            title: "โปรดใส่รูปภาพอาหารทะเลที่ถูกต้อง",
-            message: "ระบบไม่สามารถตรวจจับคุณลักษณะของอาหารทะเล (ปลา, กุ้ง, หมึก, หอย) ในภาพนี้ได้ กรุณาถ่ายภาพหรืออัปโหลดภาพอาหารทะเลที่ถูกต้อง",
-          });
-        }
-      }, 600);
+      if (analysisRunIdRef.current !== runId) return;
+      clearStepTimers();
+      setIsScanning(false);
+      setScanStep(0);
+      setAnalyzeResult(null);
+      if (err instanceof InvalidSeafoodImageError) {
+        setValidationError({
+          title: err.title,
+          message: err.message,
+        });
+      } else {
+        setValidationError({
+          title: "โปรดใส่รูปภาพอาหารทะเลที่ถูกต้อง",
+          message:
+            "ระบบไม่สามารถตรวจจับคุณลักษณะของอาหารทะเล (ปลา กุ้ง หมึก หอย) ในภาพนี้ได้ กรุณาถ่ายภาพหรืออัปโหลดภาพอาหารทะเลที่ชัดเจน",
+        });
+      }
     }
   };
 
@@ -461,387 +337,1190 @@ export function App() {
     }
   };
 
-  // Handle Photo Upload
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target?.result as string;
-        setUploadedImage(dataUrl);
-        executeAnalysis(dataUrl);
-      };
-      reader.readAsDataURL(file);
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const prepared = await prepareImageForAnalysis(file);
+      setUploadedImage(prepared.dataUrl);
+      await executeAnalysis(prepared.dataUrl);
+    } catch {
+      setValidationError({
+        title: "ไม่สามารถอ่านไฟล์ภาพได้",
+        message: "ไฟล์ภาพอาจเสียหายหรือไม่รองรับ กรุณาเลือกไฟล์ JPEG, PNG หรือ WebP",
+      });
+      setMobileScannerStep("report");
     }
   };
 
-  const scrollToDepth = (targetP: number) => {
-    const c = containerRef.current;
-    if (c) {
-      const targetY = (c.offsetHeight - window.innerHeight) * targetP;
-      window.scrollTo({ top: targetY, behavior: "smooth" });
-    }
+  const handleLoadSample = async () => {
+    setSelectedSpecies("fish");
+    setUploadedImage(sampleFishImg);
+    await executeAnalysis(sampleFishImg, "fish");
   };
+
+  const openScannerWithSpecies = (type: SeafoodTypeId) => {
+    setSelectedSpecies(type);
+    setActiveView("scanner");
+    setMobileScannerStep("input");
+  };
+
+  const currentTypeDef = SEAFOOD_TYPES.find((t) => t.id === selectedSpecies) ?? SEAFOOD_TYPES[0];
+  const currentGradeDetail =
+    FRESHNESS_GRADES.find((g) => g.id === selectedGradeInfo) ?? FRESHNESS_GRADES[0];
 
   return (
-    <div
-      ref={containerRef}
-      className="relative min-h-[550vh] bg-slate-950 text-white font-['Prompt','Sarabun',system-ui,sans-serif]"
-    >
+    <div className="print-allow h-[100dvh] w-full overflow-hidden flex flex-col bg-[#F7F8FA] text-[#0C1E35]">
       {/* ===================================================================
-          STICKY FULL-VIEWPORT SCENE (100dvh for mobile address bar stability)
-          Video plays continuously at 60fps with dynamic scroll-driven depth
+          TOP INSTITUTIONAL HEADER (Static, Formal, Classic)
           =================================================================== */}
-      <div className="sticky top-0 w-full h-[100dvh] overflow-hidden">
-        {/* Continuous Fluid Underwater Video with Dynamic Depth Transform & Filters */}
-        <video
-          src={VIDEO_URL}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover transform-gpu transition-all duration-300"
-          style={{
-            filter: videoFilter,
-            transform: videoTransform,
-          }}
-        />
+      <header className="no-print shrink-0 bg-white border-b border-slate-200 px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+        <button
+          onClick={() => setActiveView("overview")}
+          className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
+        >
+          <FreshScanSeal className="size-9" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-display font-bold text-base sm:text-lg tracking-tight text-[#0C1E35] leading-none">
+                FRESH<span className="text-[#9E7E43]">SCAN</span>
+              </span>
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase bg-[#0C1E35] text-white leading-none">
+                QIM
+              </span>
+            </div>
+            <span className="text-[10px] sm:text-[11px] text-slate-500 block truncate leading-tight mt-0.5">
+              ระบบตรวจประเมินมาตรฐานความสดอาหารทะเล
+            </span>
+          </div>
+        </button>
 
-        {/* Dynamic Deep-Sea Atmospheric Vignette (Darkens naturally as you dive deeper) */}
-        <div
-          className="absolute inset-0 pointer-events-none transition-all duration-500"
-          style={{
-            background: `radial-gradient(ellipse at center, transparent 35%, rgba(2, 6, 23, ${0.45 + p * 0.45}) 100%), linear-gradient(180deg, rgba(2, 6, 23, ${0.4 + p * 0.35}) 0%, transparent 40%, rgba(2, 6, 23, ${0.55 + p * 0.4}) 100%)`,
-          }}
-        />
-
-        {/* ===================================================================
-            NAVBAR (เรียบหรู ทางการ คมชัด สบายตา รองรับมือถือเต็มรูปแบบ)
-            =================================================================== */}
-        <nav className="absolute top-0 inset-x-0 z-50 pointer-events-auto flex items-center justify-between px-4 sm:px-10 md:px-14 pt-4 sm:pt-8 pb-3 sm:pb-4">
+        {/* Desktop Primary Workspace Tabs */}
+        <nav className="hidden md:flex items-center gap-1 bg-[#F7F8FA] p-1 rounded-lg border border-slate-200">
           <button
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="text-left cursor-pointer transition-opacity hover:opacity-90 shrink-0"
+            onClick={() => setActiveView("overview")}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeView === "overview"
+                ? "bg-[#0C1E35] text-white"
+                : "text-slate-600 hover:text-[#0C1E35] hover:bg-white"
+            }`}
           >
-            <FreshScanLogo size="md" />
+            <Home className="size-3.5" strokeWidth={1.75} />
+            <span>หน้าหลัก</span>
           </button>
-
-          {/* Quick Nav Anchors (Desktop) */}
-          <div className="hidden md:flex items-center gap-6 lg:gap-8 bg-slate-900/85 backdrop-blur-md px-6 py-2.5 rounded-full border border-slate-700/70 shadow-lg text-xs sm:text-sm">
-            <button
-              onClick={() => scrollToDepth(0)}
-              className="text-slate-200 hover:text-white transition-colors cursor-pointer"
-            >
-              หน้าแรก
-            </button>
-            <button
-              onClick={() => scrollToDepth(0.35)}
-              className="text-slate-200 hover:text-white transition-colors cursor-pointer"
-            >
-              เกณฑ์มาตรฐาน QIM 5 มิติ
-            </button>
-            <button
-              onClick={() => scrollToDepth(0.65)}
-              className="text-slate-200 hover:text-white transition-colors cursor-pointer"
-            >
-              การคัดเกรดคุณภาพ A/B/C
-            </button>
-          </div>
-
-          {/* Scan CTA Button (Touch-Friendly) */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => setScannerOpen(true)}
-              className="rounded-xl px-3.5 py-2 sm:px-5 sm:py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition-all shadow-lg cursor-pointer border border-sky-400/40 active:scale-95"
-            >
-              <Camera size={16} />
-              <span className="hidden xs:inline">ตรวจสอบความสด</span>
-              <span className="xs:hidden">สแกนสด</span>
-            </button>
-          </div>
+          <button
+            onClick={() => setActiveView("scanner")}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeView === "scanner"
+                ? "bg-[#0C1E35] text-white"
+                : "text-slate-600 hover:text-[#0C1E35] hover:bg-white"
+            }`}
+          >
+            <Camera className="size-3.5" strokeWidth={1.75} />
+            <span>ตรวจวัดความสด</span>
+          </button>
+          <button
+            onClick={() => setActiveView("criteria")}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeView === "criteria"
+                ? "bg-[#0C1E35] text-white"
+                : "text-slate-600 hover:text-[#0C1E35] hover:bg-white"
+            }`}
+          >
+            <Scale className="size-3.5" strokeWidth={1.75} />
+            <span>เกณฑ์ QIM 5 มิติ</span>
+          </button>
+          <button
+            onClick={() => setActiveView("grades")}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeView === "grades"
+                ? "bg-[#0C1E35] text-white"
+                : "text-slate-600 hover:text-[#0C1E35] hover:bg-white"
+            }`}
+          >
+            <ShieldCheck className="size-3.5" strokeWidth={1.75} />
+            <span>เกณฑ์คัดเกรด A–D</span>
+          </button>
         </nav>
 
-        {/* Mobile Sticky Floating Thumb Dock (ลอยด้านล่างในจอมือถือ ควบคุมและกระโดดไปส่วนต่างๆ ได้ง่ายด้วยมือเดียว) */}
-        <div className="fixed bottom-3 inset-x-3 z-40 md:hidden pointer-events-auto">
-          <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-1.5 shadow-2xl flex items-center justify-between gap-1 shadow-sky-950/40">
-            <button
-              onClick={() => scrollToDepth(0)}
-              className="flex-1 py-2 px-1 flex flex-col items-center justify-center text-slate-300 hover:text-white rounded-xl active:bg-slate-800 transition-colors"
-            >
-              <span className="text-xs">🏠</span>
-              <span className="text-[10px] font-medium mt-0.5">หน้าแรก</span>
-            </button>
-            <button
-              onClick={() => scrollToDepth(0.35)}
-              className="flex-1 py-2 px-1 flex flex-col items-center justify-center text-slate-300 hover:text-white rounded-xl active:bg-slate-800 transition-colors"
-            >
-              <span className="text-xs">📐</span>
-              <span className="text-[10px] font-medium mt-0.5">เกณฑ์ QIM</span>
-            </button>
-            <button
-              onClick={() => scrollToDepth(0.65)}
-              className="flex-1 py-2 px-1 flex flex-col items-center justify-center text-slate-300 hover:text-white rounded-xl active:bg-slate-800 transition-colors"
-            >
-              <span className="text-xs">🏷️</span>
-              <span className="text-[10px] font-medium mt-0.5">คัดเกรด</span>
-            </button>
-            <button
-              onClick={() => setScannerOpen(true)}
-              className="py-2.5 px-4 bg-gradient-to-r from-sky-600 to-cyan-500 hover:from-sky-500 hover:to-cyan-400 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-950/60 active:scale-95 transition-all border border-sky-400/40 shrink-0"
-            >
-              <Camera size={16} />
-              <span>สแกนสด</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Mini Depth Progress Pill (แถบแสดงระดับความลึกบนมือถือ) */}
-        <div className="sm:hidden fixed top-20 right-3 z-40 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 backdrop-blur-md border border-slate-700/60 text-[10px] text-sky-300 pointer-events-none select-none shadow">
-          <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-          <span className="max-w-[130px] truncate">{depthZoneLabel.split(" (")[0]}</span>
-        </div>
-
-        {/* Depth Atmosphere Status Pill (มุมขวาล่าง แสดงระดับชั้นบรรยากาศใต้น้ำ) */}
-        <div className="hidden sm:flex fixed bottom-6 right-6 z-40 items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/60 text-[11px] text-slate-300 pointer-events-none select-none shadow-lg">
-          <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
-          <span>{depthZoneLabel}</span>
-        </div>
-
-        {/* ===================================================================
-            SCROLL STORY SECTIONS
-            =================================================================== */}
-        <div className="absolute inset-0 pointer-events-none">
-          {/* ---------------------------------------------------------------
-              SECTION 1 — หน้าแรก: บทนำและนวัตกรรม
-              --------------------------------------------------------------- */}
-          <div
-            className="absolute inset-0 flex items-center px-4 sm:px-12 md:px-24 lg:px-32"
-            style={{
-              opacity: s1Opacity,
-              transition: "opacity 0.2s ease-out",
-              pointerEvents: s1Opacity > 0.3 ? "auto" : "none",
-            }}
+        {/* Secondary Route Links & Direct Scan CTA */}
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to="/species"
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors"
           >
-            <div className="max-w-3xl text-left">
-              <Stagger visible={s1Opacity > 0.3} delay={0}>
-                <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-slate-700/80 text-[11px] sm:text-sm text-sky-300 font-medium mb-4 sm:mb-6 shadow-md">
-                  <span className="w-2 h-2 rounded-full bg-sky-400" />
-                  มาตรฐานการตรวจวัดคุณภาพและสุขอนามัยอาหารทะเลสากล
-                </div>
-              </Stagger>
+            <BookOpen className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
+            <span>สายพันธุ์</span>
+          </Link>
+          <Link
+            to="/dataset"
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors"
+          >
+            <Database className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
+            <span>ฐานข้อมูล</span>
+          </Link>
+          <button
+            onClick={() => {
+              setActiveView("scanner");
+              setMobileScannerStep("input");
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs font-semibold text-white bg-[#0C1E35] hover:bg-[#163154] transition-colors cursor-pointer"
+          >
+            <Camera className="size-3.5" strokeWidth={1.75} />
+            <span>เริ่มตรวจวัด</span>
+          </button>
+        </div>
+      </header>
 
-              <Stagger visible={s1Opacity > 0.3} delay={100}>
-                <div className="p-5 sm:p-10 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/10 shadow-2xl">
-                  <h1 className="text-2xl sm:text-5xl md:text-6xl font-bold text-white leading-tight tracking-tight">
-                    ประเมินความสดอาหารทะเล
-                    <br />
-                    <span className="text-sky-300 font-semibold">
-                      ด้วยปัญญาประดิษฐ์ระดับสากล
+      {/* ===================================================================
+          MAIN FIXED-VIEWPORT WORKSPACE (No page scrolling on mobile/desktop)
+          =================================================================== */}
+      <main className="print-allow flex-1 min-h-0 overflow-hidden px-3 py-2 sm:px-6 sm:py-5">
+        <div className="mx-auto max-w-7xl h-full flex flex-col">
+          {/* ---------------------------------------------------------------
+              VIEW 1: OVERVIEW (Classic Institutional Executive Landing)
+              --------------------------------------------------------------- */}
+          {activeView === "overview" && (
+            <div className="h-full flex flex-col justify-between gap-2 sm:gap-5">
+              {/* Hero Editorial Card */}
+              <section className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-8 shadow-xs flex flex-col justify-center flex-1 min-h-0">
+                <div className="max-w-3xl">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded border border-[#9E7E43]/40 bg-[#FBF8F1] text-[10px] sm:text-xs font-semibold tracking-wide text-[#7A5E2B] uppercase mb-2 sm:mb-4">
+                    <Scale className="size-3.5" strokeWidth={1.75} />
+                    <span>Quality Index Method (QIM) · TAS 7001–7004</span>
+                  </div>
+
+                  <h1 className="text-lg sm:text-4xl lg:text-[42px] font-bold text-[#0C1E35] leading-snug sm:leading-tight">
+                    ระบบตรวจประเมินความสดอาหารทะเล
+                    <span className="block text-[#0E5A73] mt-0.5 sm:mt-1 font-semibold">
+                      ด้วยคอมพิวเตอร์วิทัศน์มาตรฐานสากล
                     </span>
                   </h1>
 
-                  <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-200 font-normal leading-relaxed max-w-2xl">
-                    ระบบวิเคราะห์คุณภาพและสุขอนามัยอาหารทะเลจากภาพถ่ายตามเกณฑ์ Quality Index Method (QIM) ให้ผลการตรวจวัดที่แม่นยำ โปร่งใส และรวดเร็ว เพื่อความปลอดภัยในทุกจานอาหาร
+                  <p className="mt-1.5 sm:mt-3 text-[11px] sm:text-base text-slate-600 leading-relaxed max-w-2xl line-clamp-3 sm:line-clamp-none">
+                    วิเคราะห์คุณภาพและสุขอนามัยสัตว์น้ำจากภาพถ่ายตามเกณฑ์ Quality Index Method (QIM)
+                    ประมวลผลภายในอุปกรณ์เพื่อคัดเกรดคุณภาพ A–D พร้อมคำแนะนำการจัดเก็บ Cold-Chain
+                    0–2°C อย่างเป็นทางการ
                   </p>
 
-                  <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
+                  <div className="mt-3 sm:mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
                     <button
-                      onClick={() => setScannerOpen(true)}
-                      className="px-6 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-md cursor-pointer border border-sky-400/40 active:scale-95"
+                      onClick={() => {
+                        setActiveView("scanner");
+                        setMobileScannerStep("input");
+                      }}
+                      className="px-4 py-2 sm:px-5 sm:py-3 rounded-lg bg-[#0C1E35] hover:bg-[#163154] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
-                      <Camera size={18} />
-                      <span>เริ่มตรวจสอบความสด</span>
-                      <ArrowRight size={18} />
+                      <Camera className="size-4" strokeWidth={1.75} />
+                      <span>เปิดระบบตรวจวัดความสด</span>
+                      <ArrowRight className="size-4" strokeWidth={1.75} />
+                    </button>
+
+                    <div className="grid grid-cols-2 sm:flex gap-2">
+                      <button
+                        onClick={() => setActiveView("criteria")}
+                        className="px-3 py-2 sm:px-4 sm:py-3 rounded-lg bg-white hover:bg-slate-50 text-[#0C1E35] border border-slate-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Scale className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
+                        <span>เกณฑ์ QIM 5 มิติ</span>
+                      </button>
+                      <Link
+                        to="/species"
+                        className="px-3 py-2 sm:px-4 sm:py-3 rounded-lg bg-white hover:bg-slate-50 text-[#0C1E35] border border-slate-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <BookOpen className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
+                        <span>คู่มือสายพันธุ์</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* 4 Species Quick-Access Strip */}
+              <section className="shrink-0">
+                <div className="flex items-center justify-between mb-1 sm:mb-2 px-0.5">
+                  <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    เลือกประเภทวัตถุดิบเพื่อตรวจวัดทันที
+                  </span>
+                  <Link
+                    to="/analyze"
+                    className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#0E5A73] hover:underline"
+                  >
+                    <BarChart3 className="size-3.5" strokeWidth={1.75} />
+                    <span>โหมดวิเคราะห์เชิงลึกและกราฟสถิติ</span>
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-3">
+                  {SEAFOOD_TYPES.map((type) => (
+                    <button
+                      key={type.id}
+                      onClick={() => openScannerWithSpecies(type.id)}
+                      className="bg-white border border-slate-200 hover:border-[#0C1E35] rounded-xl p-2 sm:p-4 text-left flex items-center gap-2 sm:gap-3.5 transition-colors cursor-pointer"
+                    >
+                      <div className="size-8 sm:size-11 rounded-lg bg-[#F7F8FA] border border-slate-200 flex items-center justify-center text-[#0C1E35] shrink-0">
+                        <SeafoodCategoryIcon type={type.id} className="size-4 sm:size-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-[#0C1E35] truncate">
+                          {type.labelTh.split("และ")[0]}
+                        </div>
+                        <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                          {type.standardDoc.split(" &")[0]}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* Bottom 3-Pillar Institutional Summary Bar */}
+              <section className="shrink-0 grid grid-cols-3 gap-1.5 sm:gap-3">
+                <div className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 sm:px-4 sm:py-3">
+                  <div className="text-[10px] sm:text-xs text-slate-500 truncate">
+                    คะแนนจุดด้อย QIM
+                  </div>
+                  <div className="text-xs sm:text-lg font-bold text-[#0C1E35] tabular-nums">
+                    0–20 คะแนน
+                  </div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 sm:px-4 sm:py-3">
+                  <div className="text-[10px] sm:text-xs text-slate-500 truncate">
+                    ควบคุมความเย็น
+                  </div>
+                  <div className="text-xs sm:text-lg font-bold text-[#0E5A73] tabular-nums">
+                    0°C – 2°C
+                  </div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 sm:px-4 sm:py-3">
+                  <div className="text-[10px] sm:text-xs text-slate-500 truncate">ประมวลผลภาพ</div>
+                  <div className="text-xs sm:text-lg font-bold text-[#0C1E35] truncate">
+                    100% บนอุปกรณ์
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* ---------------------------------------------------------------
+              VIEW 2: SCANNER STUDIO (Single-Viewport Inspection Workspace)
+              --------------------------------------------------------------- */}
+          {activeView === "scanner" && (
+            <div className="h-full flex flex-col gap-2.5 sm:gap-4 min-h-0">
+              {/* Top Species Bar & Mobile Step Toggle */}
+              <div className="no-print shrink-0 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0C1E35]">
+                    <SlidersHorizontal className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
+                    <span>ประเภทวัตถุดิบที่ตรวจประเมิน</span>
+                    {analyzeResult?.detectedTypeGuess && (
+                      <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-medium text-[#0E5A73]">
+                        ระบบจำแนก:{" "}
+                        {
+                          SEAFOOD_TYPES.find(
+                            (t) => t.id === analyzeResult.detectedTypeGuess,
+                          )?.labelTh.split("และ")[0]
+                        }
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={handleLoadSample}
+                      className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-medium text-[#0C1E35] flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <ImageIcon className="size-3 text-[#9E7E43]" strokeWidth={1.75} />
+                      <span>ทดสอบภาพตัวอย่าง</span>
+                    </button>
+                    <Link
+                      to="/analyze"
+                      className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-medium text-[#0E5A73] transition-colors"
+                    >
+                      <BarChart3 className="size-3" strokeWidth={1.75} />
+                      <span>โหมดกราฟและกล้องสด</span>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* 4-Category Selector (Vector Icons, Zero Emojis) */}
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+                  {SEAFOOD_TYPES.map((type) => {
+                    const isSelected = selectedSpecies === type.id;
+                    const isDetected = analyzeResult?.detectedTypeGuess === type.id;
+                    return (
+                      <button
+                        key={type.id}
+                        onClick={() => handleSpeciesSelect(type.id)}
+                        className={`px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg border text-left flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-[#0C1E35] border-[#0C1E35] text-white"
+                            : "bg-white border-slate-200 hover:border-slate-400 text-[#0C1E35]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                          <SeafoodCategoryIcon
+                            type={type.id}
+                            className={`size-4 shrink-0 ${isSelected ? "text-[#C5A568]" : "text-[#0E5A73]"}`}
+                          />
+                          <div className="min-w-0">
+                            <span className="text-[11px] sm:text-xs font-semibold block truncate leading-tight">
+                              {type.labelTh.split("และ")[0]}
+                            </span>
+                            <span
+                              className={`hidden sm:block text-[9px] truncate leading-tight ${
+                                isSelected ? "text-slate-300" : "text-slate-500"
+                              }`}
+                            >
+                              {type.standardDoc.split(" &")[0]}
+                            </span>
+                          </div>
+                        </div>
+                        {isDetected && (
+                          <span
+                            className={`hidden md:inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold shrink-0 ${
+                              isSelected
+                                ? "bg-white/15 text-white"
+                                : "bg-sky-50 text-[#0E5A73] border border-sky-200"
+                            }`}
+                          >
+                            ตรงกลุ่ม
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Mobile 2-Step View Switcher (Eliminates vertical scroll on mobile) */}
+                <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-200/70 border border-slate-200">
+                  <button
+                    onClick={() => setMobileScannerStep("input")}
+                    className={`py-1.5 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      mobileScannerStep === "input"
+                        ? "bg-white text-[#0C1E35] shadow-xs"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    <Camera className="size-3.5" strokeWidth={1.75} />
+                    <span>1. นำเข้าภาพตัวอย่าง</span>
+                  </button>
+                  <button
+                    onClick={() => setMobileScannerStep("report")}
+                    className={`py-1.5 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      mobileScannerStep === "report"
+                        ? "bg-white text-[#0C1E35] shadow-xs"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    <FileText className="size-3.5" strokeWidth={1.75} />
+                    <span>
+                      2. รายงานผล
+                      {analyzeResult ? ` (เกรด ${analyzeResult.overallGrade})` : ""}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Hidden File Inputs */}
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageUpload}
+              />
+              <input
+                type="file"
+                ref={cameraInputRef}
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={handleImageUpload}
+              />
+
+              {/* Main 2-Column Laboratory Workspace */}
+              <div className="flex-1 min-h-0 grid lg:grid-cols-12 gap-3 sm:gap-5">
+                {/* LEFT COLUMN: Specimen Input / Preview (5 Cols) */}
+                <div
+                  className={`no-print lg:col-span-5 bg-white border border-slate-200 rounded-xl p-3 sm:p-5 flex-col justify-between min-h-0 ${
+                    mobileScannerStep === "input" ? "flex" : "hidden lg:flex"
+                  }`}
+                >
+                  {!uploadedImage ? (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center border border-dashed border-slate-300 rounded-lg bg-[#F7F8FA] p-4 sm:p-6">
+                      <div className="size-12 sm:size-14 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0C1E35] mb-3 shadow-xs">
+                        <Camera className="size-6" strokeWidth={1.6} />
+                      </div>
+                      <h2 className="text-sm sm:text-base font-bold text-[#0C1E35]">
+                        นำเข้าภาพถ่ายตัวอย่างอาหารทะเล
+                      </h2>
+                      <p className="text-[11px] sm:text-xs text-slate-600 max-w-xs mt-1 leading-relaxed">
+                        ถ่ายภาพบริเวณส่วนหัว ดวงตา เหงือก เปลือก หรือลำตัวในสภาพแสงที่ชัดเจน
+                      </p>
+
+                      <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 w-full max-w-xs">
+                        <button
+                          onClick={() => cameraInputRef.current?.click()}
+                          className="flex-1 py-2.5 px-4 rounded-lg bg-[#0C1E35] hover:bg-[#163154] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        >
+                          <Camera className="size-4" strokeWidth={1.75} />
+                          <span>ถ่ายภาพด้วยกล้อง</span>
+                        </button>
+                        <button
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex-1 py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 text-[#0C1E35] border border-slate-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        >
+                          <Upload className="size-4" strokeWidth={1.75} />
+                          <span>เลือกไฟล์ภาพ</span>
+                        </button>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-200 w-full max-w-xs text-[11px] text-slate-500">
+                        เกณฑ์อ้างอิง: {currentTypeDef.standardDoc}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex-1 flex flex-col justify-between gap-2.5 min-h-0">
+                      {/* Specimen Frame with Static Inspection Reticles */}
+                      <div className="relative flex-1 min-h-0 rounded-lg overflow-hidden border border-slate-200 bg-slate-900 flex items-center justify-center">
+                        <img
+                          src={uploadedImage}
+                          alt="Seafood specimen"
+                          className="w-full h-full object-contain"
+                        />
+                        <div className="absolute top-2.5 left-2.5 w-3.5 h-3.5 border-t-2 border-l-2 border-white/80 pointer-events-none" />
+                        <div className="absolute top-2.5 right-2.5 w-3.5 h-3.5 border-t-2 border-r-2 border-white/80 pointer-events-none" />
+                        <div className="absolute bottom-2.5 left-2.5 w-3.5 h-3.5 border-b-2 border-l-2 border-white/80 pointer-events-none" />
+                        <div className="absolute bottom-2.5 right-2.5 w-3.5 h-3.5 border-b-2 border-r-2 border-white/80 pointer-events-none" />
+
+                        {validationError && (
+                          <div className="absolute inset-x-0 bottom-0 bg-red-900/95 border-t border-red-400 py-1.5 px-3 flex items-center justify-center gap-2 text-[11px] text-white">
+                            <AlertTriangle className="size-3.5 shrink-0" strokeWidth={1.75} />
+                            <span className="font-medium">ไม่พบคุณลักษณะอาหารทะเลในภาพ</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Image Action Controls */}
+                      <div className="shrink-0 flex items-center justify-between gap-1.5 pt-2 border-t border-slate-200 text-xs">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            onClick={() => cameraInputRef.current?.click()}
+                            className="px-2.5 py-1.5 rounded-md bg-[#0C1E35] hover:bg-[#163154] text-white flex items-center gap-1 cursor-pointer text-xs font-medium transition-colors"
+                          >
+                            <Camera className="size-3.5" strokeWidth={1.75} />
+                            <span>ถ่ายใหม่</span>
+                          </button>
+                          <button
+                            onClick={() => fileInputRef.current?.click()}
+                            className="px-2.5 py-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-[#0C1E35] cursor-pointer text-xs font-medium transition-colors"
+                          >
+                            เปลี่ยนรูป
+                          </button>
+                          <button
+                            onClick={() => executeAnalysis(uploadedImage)}
+                            disabled={isScanning}
+                            className="px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#0C1E35] flex items-center gap-1 cursor-pointer disabled:opacity-50 text-xs font-medium transition-colors"
+                          >
+                            <RefreshCw className="size-3.5" strokeWidth={1.75} />
+                            <span>ตรวจซ้ำ</span>
+                          </button>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            analysisRunIdRef.current += 1;
+                            clearStepTimers();
+                            setIsScanning(false);
+                            setScanStep(0);
+                            setUploadedImage(null);
+                            setAnalyzeResult(null);
+                            setValidationError(null);
+                            setMobileScannerStep("input");
+                          }}
+                          className="text-slate-500 hover:text-red-700 transition-colors cursor-pointer p-1.5 flex items-center gap-1 text-xs"
+                          aria-label="ลบภาพ"
+                        >
+                          <Trash2 className="size-3.5" strokeWidth={1.75} />
+                          <span className="hidden sm:inline">ลบภาพ</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* RIGHT COLUMN: Official Inspection Certificate & Report (7 Cols) */}
+                <div
+                  className={`lg:col-span-7 bg-white border border-slate-200 rounded-xl p-3 sm:p-5 flex-col justify-between min-h-0 ${
+                    mobileScannerStep === "report" ? "flex" : "hidden lg:flex"
+                  }`}
+                >
+                  {isScanning ? (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
+                      <div className="size-12 rounded-xl bg-[#F7F8FA] border border-slate-200 flex items-center justify-center text-[#0C1E35] mb-3">
+                        <FileText className="size-6" strokeWidth={1.6} />
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-[#0C1E35]">
+                        {scanStep === 1
+                          ? "ขั้นตอน 1/3: กำลังตรวจวัดคุณลักษณะทางกายภาพ..."
+                          : scanStep === 2
+                            ? "ขั้นตอน 2/3: กำลังวิเคราะห์เม็ดสีชีวภาพ..."
+                            : "ขั้นตอน 3/3: กำลังคำนวณคะแนนมาตรฐาน QIM..."}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        ประมวลผลด้วย Edge Computer Vision ตามเกณฑ์ {currentTypeDef.standardDoc}
+                      </p>
+                    </div>
+                  ) : validationError ? (
+                    /* Official Rejection Notice */
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-2 sm:p-4">
+                      <div className="size-11 sm:size-12 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-center mb-2.5">
+                        <AlertTriangle className="size-6" strokeWidth={1.75} />
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-800 border border-red-200 mb-1.5">
+                        SAMPLE REJECTED
+                      </span>
+                      <h3 className="text-sm sm:text-lg font-bold text-[#0C1E35]">
+                        {validationError.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 max-w-md mt-1 leading-relaxed">
+                        {validationError.message}
+                      </p>
+
+                      <div className="mt-3 p-3 rounded-lg bg-[#F7F8FA] border border-slate-200 text-left text-[11px] text-slate-600 max-w-md w-full space-y-1">
+                        <span className="font-semibold text-[#0C1E35] block">
+                          ข้อแนะนำในการถ่ายภาพตัวอย่าง:
+                        </span>
+                        <p>1. ถ่ายในบริเวณที่มีแสงสว่างสม่ำเสมอ ไม่ย้อนแสง</p>
+                        <p>2. แสดงส่วนหัว ดวงตา เหงือก เปลือก หรือลำตัวชัดเจน</p>
+                        <p>3. หลีกเลี่ยงภาพเอกสาร ภาพบุคคล หรือพื้นผิวเรียบทั่วไป</p>
+                      </div>
+
+                      <div className="mt-4 flex items-center gap-2">
+                        <button
+                          onClick={() => cameraInputRef.current?.click()}
+                          className="px-4 py-2 rounded-lg bg-[#0C1E35] hover:bg-[#163154] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Camera className="size-3.5" strokeWidth={1.75} />
+                          <span>ถ่ายภาพใหม่</span>
+                        </button>
+                        <button
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-[#0C1E35] border border-slate-300 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Upload className="size-3.5" strokeWidth={1.75} />
+                          <span>เลือกภาพอื่น</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : analyzeResult ? (
+                    /* Official Assessment Report */
+                    <div className="flex-1 flex flex-col justify-between gap-2.5 min-h-0">
+                      {/* Report Sub-Tabs */}
+                      <div className="shrink-0 grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F7F8FA] border border-slate-200 text-[11px] sm:text-xs">
+                        <button
+                          onClick={() => setActiveReportTab("certificate")}
+                          className={`py-1.5 px-2 rounded-md font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                            activeReportTab === "certificate"
+                              ? "bg-[#0C1E35] text-white"
+                              : "text-slate-600 hover:text-[#0C1E35]"
+                          }`}
+                        >
+                          <Award className="size-3.5" strokeWidth={1.75} />
+                          <span>ใบรับรองผล</span>
+                        </button>
+                        <button
+                          onClick={() => setActiveReportTab("dimensions")}
+                          className={`py-1.5 px-2 rounded-md font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                            activeReportTab === "dimensions"
+                              ? "bg-[#0C1E35] text-white"
+                              : "text-slate-600 hover:text-[#0C1E35]"
+                          }`}
+                        >
+                          <Layers className="size-3.5" strokeWidth={1.75} />
+                          <span>เกณฑ์ 5 มิติ</span>
+                        </button>
+                        <button
+                          onClick={() => setActiveReportTab("storage")}
+                          className={`py-1.5 px-2 rounded-md font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                            activeReportTab === "storage"
+                              ? "bg-[#0C1E35] text-white"
+                              : "text-slate-600 hover:text-[#0C1E35]"
+                          }`}
+                        >
+                          <ShieldCheck className="size-3.5" strokeWidth={1.75} />
+                          <span>การจัดเก็บ</span>
+                        </button>
+                      </div>
+
+                      {/* SUB-TAB 1: OFFICIAL CERTIFICATE */}
+                      {activeReportTab === "certificate" && (
+                        <div className="flex-1 flex flex-col justify-between gap-2.5 min-h-0">
+                          {/* Header Banner */}
+                          <div
+                            className={`p-3 sm:p-4 rounded-lg border flex items-center justify-between gap-3 ${
+                              GRADE_STYLE[analyzeResult.overallGrade].badge
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={`size-12 sm:size-14 rounded-lg flex flex-col items-center justify-center font-bold border shrink-0 ${
+                                  GRADE_STYLE[analyzeResult.overallGrade].box
+                                }`}
+                              >
+                                <span className="text-[9px] tracking-wider opacity-85 leading-none">
+                                  GRADE
+                                </span>
+                                <span className="text-xl sm:text-2xl leading-none mt-0.5">
+                                  {analyzeResult.overallGrade}
+                                </span>
+                              </div>
+                              <div className="min-w-0">
+                                <span className="text-xs sm:text-base font-bold text-[#0C1E35] block truncate">
+                                  {analyzeResult.gradeTh}
+                                </span>
+                                <span className="text-[10px] sm:text-xs text-slate-600 block truncate">
+                                  {analyzeResult.standardDoc} · ความเชื่อมั่น{" "}
+                                  {(analyzeResult.confidence * 100).toFixed(0)}%
+                                </span>
+                                <span className="text-[10px] font-mono text-slate-500 block">
+                                  รหัสรับรอง: {analyzeResult.certificateId}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <span className="text-[10px] text-slate-600 block">ดัชนีความสด</span>
+                              <span className="text-xl sm:text-3xl font-bold text-[#0C1E35] tabular-nums">
+                                {analyzeResult.freshnessIndex}%
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Verdict Note */}
+                          <div className="p-2.5 sm:p-3.5 rounded-lg bg-[#F7F8FA] border border-slate-200 text-xs text-slate-700 leading-relaxed">
+                            <span className="font-semibold text-[#0C1E35] block mb-0.5">
+                              ข้อสรุปผลการตรวจประเมิน:
+                            </span>
+                            <p className="line-clamp-3">{analyzeResult.verdict}</p>
+                          </div>
+
+                          {/* 3 Metrics */}
+                          <div className="grid grid-cols-3 gap-2 text-center">
+                            <div className="p-2 sm:p-3 rounded-lg bg-white border border-slate-200">
+                              <span className="text-[10px] text-slate-500 block">
+                                คะแนนจุดด้อย QIM
+                              </span>
+                              <span className="text-xs sm:text-base font-bold text-[#0C1E35] tabular-nums">
+                                {analyzeResult.qimScore} / 20
+                              </span>
+                            </div>
+                            <div className="p-2 sm:p-3 rounded-lg bg-white border border-slate-200">
+                              <span className="text-[10px] text-slate-500 block">
+                                อายุบนน้ำแข็ง
+                              </span>
+                              <span className="text-xs sm:text-sm font-bold text-[#0E5A73] truncate block">
+                                {analyzeResult.storageDaysRemaining.split(" (")[0]}
+                              </span>
+                            </div>
+                            <div className="p-2 sm:p-3 rounded-lg bg-white border border-slate-200">
+                              <span className="text-[10px] text-slate-500 block">
+                                ความเสี่ยงอาหาร
+                              </span>
+                              <span className="text-xs sm:text-sm font-bold text-[#0C1E35] truncate block">
+                                {analyzeResult.hazardRiskLevel.split(" (")[0]}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Footer Info & Print */}
+                          <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                            <span className="text-slate-600 truncate">
+                              ชนิดอ้างอิง:{" "}
+                              <strong className="text-[#0C1E35]">
+                                {analyzeResult.speciesGuess.commonTh}
+                              </strong>{" "}
+                              <span className="hidden sm:inline italic text-slate-500">
+                                ({analyzeResult.speciesGuess.scientific})
+                              </span>
+                            </span>
+                            <button
+                              onClick={() => window.print()}
+                              className="no-print px-3 py-1.5 rounded-md bg-white hover:bg-slate-50 text-[#0C1E35] border border-slate-300 text-xs font-medium flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                            >
+                              <Printer className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
+                              <span>พิมพ์ใบรับรอง</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* SUB-TAB 2: QIM 5-DIMENSIONS (Paginated on tiny screens, structured list on desktop) */}
+                      {activeReportTab === "dimensions" && (
+                        <div className="flex-1 flex flex-col justify-between gap-2 min-h-0">
+                          <div className="hidden sm:grid grid-cols-1 gap-2 overflow-hidden">
+                            {analyzeResult.criteriaScores.map((criterion, idx) => {
+                              const percent = Math.min(
+                                100,
+                                Math.max(
+                                  0,
+                                  ((criterion.maxDemerit - criterion.demeritPoints) /
+                                    criterion.maxDemerit) *
+                                    100,
+                                ),
+                              );
+                              return (
+                                <div
+                                  key={criterion.id}
+                                  className="p-2.5 rounded-lg bg-[#F7F8FA] border border-slate-200 text-xs"
+                                >
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="font-semibold text-[#0C1E35]">
+                                      {idx + 1}. {criterion.labelTh}
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                      <span
+                                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                                          criterion.status === "optimal"
+                                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                            : criterion.status === "acceptable"
+                                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                                              : "bg-red-50 text-red-800 border-red-200"
+                                        }`}
+                                      >
+                                        {criterion.status === "optimal"
+                                          ? "ดีเยี่ยม"
+                                          : criterion.status === "acceptable"
+                                            ? "ยอมรับได้"
+                                            : "เสื่อมสภาพ"}
+                                      </span>
+                                      <span className="font-mono text-slate-600 text-[11px] tabular-nums">
+                                        {criterion.demeritPoints} / {criterion.maxDemerit}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mb-1">
+                                    <div
+                                      className="h-full rounded-full"
+                                      style={{
+                                        width: `${percent}%`,
+                                        backgroundColor:
+                                          percent > 70
+                                            ? "#047857"
+                                            : percent > 40
+                                              ? "#B45309"
+                                              : "#B91C1C",
+                                      }}
+                                    />
+                                  </div>
+                                  <p className="text-[11px] text-slate-600 truncate">
+                                    {criterion.noteTh}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Mobile Compact View (Paginated 3 items per page to avoid any scrolling) */}
+                          <div className="sm:hidden flex-1 flex flex-col justify-between gap-2">
+                            <div className="space-y-2">
+                              {analyzeResult.criteriaScores
+                                .slice(mobileDimPage * 3, mobileDimPage * 3 + 3)
+                                .map((criterion, idx) => {
+                                  const actualIdx = mobileDimPage * 3 + idx;
+                                  const percent = Math.min(
+                                    100,
+                                    Math.max(
+                                      0,
+                                      ((criterion.maxDemerit - criterion.demeritPoints) /
+                                        criterion.maxDemerit) *
+                                        100,
+                                    ),
+                                  );
+                                  return (
+                                    <div
+                                      key={criterion.id}
+                                      className="p-2.5 rounded-lg bg-[#F7F8FA] border border-slate-200 text-xs"
+                                    >
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className="font-semibold text-[#0C1E35] truncate pr-2">
+                                          {actualIdx + 1}. {criterion.labelTh}
+                                        </span>
+                                        <span className="font-mono text-slate-700 text-[11px] shrink-0 tabular-nums">
+                                          {criterion.demeritPoints}/{criterion.maxDemerit}
+                                        </span>
+                                      </div>
+                                      <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mb-1">
+                                        <div
+                                          className="h-full rounded-full"
+                                          style={{
+                                            width: `${percent}%`,
+                                            backgroundColor:
+                                              percent > 70
+                                                ? "#047857"
+                                                : percent > 40
+                                                  ? "#B45309"
+                                                  : "#B91C1C",
+                                          }}
+                                        />
+                                      </div>
+                                      <p className="text-[10px] text-slate-600 line-clamp-2">
+                                        {criterion.noteTh}
+                                      </p>
+                                    </div>
+                                  );
+                                })}
+                            </div>
+
+                            {analyzeResult.criteriaScores.length > 3 && (
+                              <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-xs">
+                                <button
+                                  onClick={() => setMobileDimPage((p) => Math.max(0, p - 1))}
+                                  disabled={mobileDimPage === 0}
+                                  className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1"
+                                >
+                                  <ChevronLeft className="size-3.5" /> ก่อนหน้า
+                                </button>
+                                <span className="text-[11px] text-slate-500">
+                                  หน้า {mobileDimPage + 1} /{" "}
+                                  {Math.ceil(analyzeResult.criteriaScores.length / 3)}
+                                </span>
+                                <button
+                                  onClick={() =>
+                                    setMobileDimPage((p) =>
+                                      Math.min(
+                                        Math.ceil(analyzeResult.criteriaScores.length / 3) - 1,
+                                        p + 1,
+                                      ),
+                                    )
+                                  }
+                                  disabled={
+                                    mobileDimPage >=
+                                    Math.ceil(analyzeResult.criteriaScores.length / 3) - 1
+                                  }
+                                  className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1"
+                                >
+                                  ถัดไป <ChevronRight className="size-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* SUB-TAB 3: STORAGE & SAFETY */}
+                      {activeReportTab === "storage" && (
+                        <div className="flex-1 flex flex-col justify-start gap-2.5 text-xs">
+                          <div className="p-3 rounded-lg bg-[#F7F8FA] border border-slate-200">
+                            <div className="flex items-center gap-1.5 text-[#0E5A73] font-semibold mb-1">
+                              <ThermometerSnowflake className="size-4" strokeWidth={1.75} />
+                              <span>การควบคุมห่วงโซ่ความเย็น (Cold-Chain 0–2°C)</span>
+                            </div>
+                            <p className="text-slate-700 leading-relaxed">
+                              {analyzeResult.storageRecommendationTh}
+                            </p>
+                          </div>
+
+                          <div className="p-3 rounded-lg bg-[#F7F8FA] border border-slate-200">
+                            <div className="flex items-center gap-1.5 text-emerald-800 font-semibold mb-1">
+                              <ShieldCheck className="size-4" strokeWidth={1.75} />
+                              <span>ความเหมาะสมด้านการประกอบอาหาร</span>
+                            </div>
+                            <p className="text-slate-700 leading-relaxed">
+                              {analyzeResult.culinaryUseTh}
+                            </p>
+                          </div>
+
+                          {analyzeResult.safetyWarning && (
+                            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 leading-relaxed flex items-start gap-2">
+                              <AlertTriangle className="size-4 shrink-0 mt-0.5 text-red-700" />
+                              <span>{analyzeResult.safetyWarning}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    /* Awaiting Specimen State */
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
+                      <div className="size-12 rounded-xl bg-[#F7F8FA] border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
+                        <FileText className="size-6" strokeWidth={1.5} />
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-[#0C1E35]">
+                        รอข้อมูลภาพเพื่อออกใบรับรองผลการตรวจ
+                      </h3>
+                      <p className="text-xs text-slate-500 max-w-sm mt-1 leading-relaxed">
+                        กรุณาเลือกประเภทสัตว์น้ำและนำเข้าภาพถ่ายทางด้านซ้าย หรือกด
+                        &quot;ทดสอบภาพตัวอย่าง&quot; เพื่อดูตัวอย่างรายงานผล QIM
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ---------------------------------------------------------------
+              VIEW 3: QIM 5-DIMENSION STANDARDS (Fits without scrolling)
+              --------------------------------------------------------------- */}
+          {activeView === "criteria" && (
+            <div className="h-full flex flex-col gap-3 min-h-0">
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-6 flex-1 flex flex-col min-h-0">
+                {/* Header & Mode Switch */}
+                <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-slate-200 pb-3">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-[#9E7E43] uppercase tracking-wider">
+                      <Scale className="size-3.5" strokeWidth={1.75} />
+                      <span>Organoleptic Quality Index Method (QIM)</span>
+                    </div>
+                    <h2 className="text-base sm:text-2xl font-bold text-[#0C1E35]">
+                      เกณฑ์มาตรฐานการตรวจวัดความสด 5 มิติ
+                    </h2>
+                  </div>
+
+                  {/* Desktop View Toggle */}
+                  <div className="hidden md:flex items-center gap-1 p-1 rounded-lg bg-[#F7F8FA] border border-slate-200 self-start">
+                    <button
+                      onClick={() => setCriteriaViewMode("cards")}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        criteriaViewMode === "cards"
+                          ? "bg-[#0C1E35] text-white"
+                          : "text-slate-600 hover:text-[#0C1E35]"
+                      }`}
+                    >
+                      <LayoutGrid className="size-3.5" strokeWidth={1.75} />
+                      <span>จำแนกตามเกรด</span>
                     </button>
                     <button
-                      onClick={() => scrollToDepth(0.35)}
-                      className="px-5 py-3.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-slate-200 font-medium text-sm sm:text-base flex items-center justify-center gap-2 transition-all border border-slate-700 cursor-pointer"
+                      onClick={() => setCriteriaViewMode("table")}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        criteriaViewMode === "table"
+                          ? "bg-[#0C1E35] text-white"
+                          : "text-slate-600 hover:text-[#0C1E35]"
+                      }`}
                     >
-                      <span>ดูเกณฑ์มาตรฐาน QIM 5 มิติ</span>
-                      <ArrowDown size={16} />
+                      <TableIcon className="size-3.5" strokeWidth={1.75} />
+                      <span>ตารางเปรียบเทียบ</span>
                     </button>
                   </div>
                 </div>
-              </Stagger>
-            </div>
-          </div>
 
-          {/* ---------------------------------------------------------------
-              SECTION 2 — เกณฑ์การตรวจวัดมาตรฐานสากล (แยกชัดเจน สวยงาม เป็นทางการ)
-              --------------------------------------------------------------- */}
-          <div
-            className="absolute inset-0 flex items-center justify-center px-3 sm:px-8 md:px-12 py-6 sm:py-10 overflow-y-auto"
-            style={{
-              opacity: s2Opacity,
-              transition: "opacity 0.2s ease-out",
-              pointerEvents: s2Opacity > 0.3 ? "auto" : "none",
-            }}
-          >
-            <div className="max-w-5xl w-full my-auto text-left">
-              <Stagger visible={s2Opacity > 0.3} delay={0}>
-                <div className="p-4 sm:p-9 rounded-2xl bg-slate-950/80 backdrop-blur-xl border border-white/15 shadow-2xl">
-                  {/* Header & Subtitle */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4 sm:pb-5">
-                    <div>
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md bg-sky-500/10 border border-sky-500/20 text-[11px] sm:text-xs font-semibold text-sky-300 mb-1.5 sm:mb-2">
-                        <Scale size={13} />
-                        <span>ORGANOLEPTIC QUALITY INDEX METHOD (QIM)</span>
-                      </div>
-                      <h2 className="text-xl sm:text-3xl font-bold text-white tracking-tight">
-                        เกณฑ์มาตรฐานการตรวจวัดความสด 5 มิติ
-                      </h2>
-                      <p className="text-[11px] sm:text-sm text-slate-300 mt-1">
-                        ข้อกำหนดการประเมินทางประสาทสัมผัสและคะแนนตัดเกรด (Demerit Scoring: 0–20 คะแนน)
-                      </p>
-                    </div>
-
-                    {/* View Mode Toggle (Cards vs Table) */}
-                    <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-700/80 self-start sm:self-auto shrink-0">
-                      <button
-                        onClick={() => setViewMode("cards")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
-                          viewMode === "cards"
-                            ? "bg-sky-600 text-white shadow"
-                            : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        <LayoutGrid size={13} />
-                        <span>จำแนกตามเกรด</span>
-                      </button>
-                      <button
-                        onClick={() => setViewMode("table")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
-                          viewMode === "table"
-                            ? "bg-sky-600 text-white shadow"
-                            : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        <TableIcon size={13} />
-                        <span>ตารางเปรียบเทียบ</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* CARDS VIEW: Grade Selector Tabs & Detailed Criterion Rows */}
-                  {viewMode === "cards" && (
-                    <div className="mt-4 sm:mt-5 space-y-3 sm:space-y-4">
-                      {/* Grade Selector Tabs */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {/* MOBILE COMPACT VIEW: Criterion Pills + Grade Tabs (Zero Vertical Scroll) */}
+                <div className="md:hidden flex-1 flex flex-col justify-between gap-2.5 pt-3 min-h-0">
+                  <div className="grid grid-cols-5 gap-1">
+                    {QIM_CRITERIA.map((item, idx) => {
+                      const active = mobileCriterionIdx === idx;
+                      const IconComp = item.icon;
+                      return (
                         <button
-                          onClick={() => setActiveGradeTab("A")}
-                          className={`p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                            activeGradeTab === "A"
-                              ? "bg-emerald-950/60 border-emerald-500/70 text-white shadow-lg ring-1 ring-emerald-500/40"
-                              : "bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                          key={item.id}
+                          onClick={() => setMobileCriterionIdx(idx)}
+                          className={`py-2 px-1 rounded-lg border text-center flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
+                            active
+                              ? "bg-[#0C1E35] border-[#0C1E35] text-white"
+                              : "bg-[#F7F8FA] border-slate-200 text-slate-600"
                           }`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-xs sm:text-sm text-emerald-300">
+                          <IconComp className="size-3.5" strokeWidth={1.75} />
+                          <span className="text-[10px] font-medium truncate max-w-full">
+                            {item.shortTh}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {(() => {
+                    const item = QIM_CRITERIA[mobileCriterionIdx];
+                    const currentSpec =
+                      activeGradeTab === "A"
+                        ? item.gradeA
+                        : activeGradeTab === "B"
+                          ? item.gradeB
+                          : item.gradeC;
+                    return (
+                      <div className="flex-1 flex flex-col justify-between gap-2.5 min-h-0">
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            onClick={() => setActiveGradeTab("A")}
+                            className={`py-2 px-2 rounded-lg border text-center cursor-pointer ${
+                              activeGradeTab === "A"
+                                ? "bg-emerald-50 border-emerald-600 text-emerald-900 font-bold"
+                                : "bg-white border-slate-200 text-slate-600"
+                            }`}
+                          >
+                            <span className="text-xs block">เกรด A</span>
+                            <span className="text-[10px] opacity-80">0–4 แต้ม</span>
+                          </button>
+                          <button
+                            onClick={() => setActiveGradeTab("B")}
+                            className={`py-2 px-2 rounded-lg border text-center cursor-pointer ${
+                              activeGradeTab === "B"
+                                ? "bg-sky-50 border-sky-600 text-sky-900 font-bold"
+                                : "bg-white border-slate-200 text-slate-600"
+                            }`}
+                          >
+                            <span className="text-xs block">เกรด B</span>
+                            <span className="text-[10px] opacity-80">5–9 แต้ม</span>
+                          </button>
+                          <button
+                            onClick={() => setActiveGradeTab("C")}
+                            className={`py-2 px-2 rounded-lg border text-center cursor-pointer ${
+                              activeGradeTab === "C"
+                                ? "bg-red-50 border-red-600 text-red-900 font-bold"
+                                : "bg-white border-slate-200 text-slate-600"
+                            }`}
+                          >
+                            <span className="text-xs block">เกรด C/D</span>
+                            <span className="text-[10px] opacity-80">10–20 แต้ม</span>
+                          </button>
+                        </div>
+
+                        <div className="flex-1 rounded-xl bg-[#F7F8FA] border border-slate-200 p-4 flex flex-col justify-between">
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-[#0C1E35]">
+                                มิติที่ {mobileCriterionIdx + 1}: {item.nameTh}
+                              </span>
+                              <span className="text-[11px] font-mono text-slate-500">
+                                ตัดคะแนน: {currentSpec.points}/{item.maxDemerit}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-500 mb-3">{item.nameEn}</div>
+
+                            <h3 className="text-sm font-bold text-[#0E5A73] mb-1.5">
+                              {currentSpec.title}
+                            </h3>
+                            <p className="text-xs text-slate-700 leading-relaxed">
+                              {currentSpec.description}
+                            </p>
+                          </div>
+
+                          <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between text-[11px]">
+                            <span className="font-medium text-[#0C1E35]">{currentSpec.status}</span>
+                            <button
+                              onClick={() => setActiveView("scanner")}
+                              className="text-[#0E5A73] font-semibold flex items-center gap-1"
+                            >
+                              <span>สแกนตรวจ</span>
+                              <ArrowRight className="size-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* DESKTOP VIEW: Structured Cards or Comparison Table */}
+                <div className="hidden md:flex flex-1 flex-col pt-3 min-h-0">
+                  {criteriaViewMode === "cards" ? (
+                    <div className="flex-1 flex flex-col gap-3 min-h-0">
+                      <div className="grid grid-cols-3 gap-3 shrink-0">
+                        <button
+                          onClick={() => setActiveGradeTab("A")}
+                          className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
+                            activeGradeTab === "A"
+                              ? "bg-emerald-50 border-emerald-600 text-[#0C1E35]"
+                              : "bg-[#F7F8FA] border-slate-200 text-slate-600 hover:border-slate-300"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-xs text-emerald-800">
                               เกรด A | คุณภาพพรีเมียม
                             </span>
-                            <span className="text-[10px] font-mono bg-emerald-900/70 px-2 py-0.5 rounded text-emerald-200">
-                              0–3 Demerit
+                            <span className="text-[10px] font-mono bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-800">
+                              0–4 Demerit
                             </span>
                           </div>
-                          <span className="text-[11px] sm:text-xs text-slate-300 block">
-                            สดมาก ปลอดภัยสำหรับซาซิมิ / บริโภคสด
+                          <span className="text-[11px] text-slate-600 block mt-0.5">
+                            สดสมบูรณ์ เหมาะสำหรับบริโภคสดและซาซิมิ
                           </span>
                         </button>
 
                         <button
                           onClick={() => setActiveGradeTab("B")}
-                          className={`p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
                             activeGradeTab === "B"
-                              ? "bg-sky-950/60 border-sky-500/70 text-white shadow-lg ring-1 ring-sky-500/40"
-                              : "bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                              ? "bg-sky-50 border-sky-600 text-[#0C1E35]"
+                              : "bg-[#F7F8FA] border-slate-200 text-slate-600 hover:border-slate-300"
                           }`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-xs sm:text-sm text-sky-300">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-xs text-sky-800">
                               เกรด B | มาตรฐานทั่วไป
                             </span>
-                            <span className="text-[10px] font-mono bg-sky-900/70 px-2 py-0.5 rounded text-sky-200">
-                              4–8 Demerit
+                            <span className="text-[10px] font-mono bg-white px-2 py-0.5 rounded border border-sky-200 text-sky-800">
+                              5–9 Demerit
                             </span>
                           </div>
-                          <span className="text-[11px] sm:text-xs text-slate-300 block">
-                            สดปานกลาง เหมาะสำหรับปรุงสุกผ่านความร้อน
+                          <span className="text-[11px] text-slate-600 block mt-0.5">
+                            สดดีตามเกณฑ์ เหมาะสำหรับปรุงสุกด้วยความร้อน
                           </span>
                         </button>
 
                         <button
                           onClick={() => setActiveGradeTab("C")}
-                          className={`p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
                             activeGradeTab === "C"
-                              ? "bg-rose-950/60 border-rose-500/70 text-white shadow-lg ring-1 ring-rose-500/40"
-                              : "bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                              ? "bg-red-50 border-red-600 text-[#0C1E35]"
+                              : "bg-[#F7F8FA] border-slate-200 text-slate-600 hover:border-slate-300"
                           }`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-xs sm:text-sm text-rose-300">
-                              เกรด C | เสื่อมสภาพ
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-xs text-red-800">
+                              เกรด C/D | เสื่อมสภาพ
                             </span>
-                            <span className="text-[10px] font-mono bg-rose-900/70 px-2 py-0.5 rounded text-rose-200">
-                              9+ Demerit
+                            <span className="text-[10px] font-mono bg-white px-2 py-0.5 rounded border border-red-200 text-red-800">
+                              10–20 Demerit
                             </span>
                           </div>
-                          <span className="text-[11px] sm:text-xs text-slate-300 block">
-                            ความสดต่ำ ไม่แนะนำให้บริโภค ควรคัดทิ้ง
+                          <span className="text-[11px] text-slate-600 block mt-0.5">
+                            ความสดต่ำกว่าเกณฑ์ ไม่แนะนำให้บริโภค
                           </span>
                         </button>
                       </div>
 
-                      {/* 5 Criteria Detailed List for Active Grade */}
-                      <div className="space-y-2 sm:space-y-2.5 pt-1 sm:pt-2">
+                      <div className="flex-1 grid grid-rows-5 gap-2 min-h-0">
                         {QIM_CRITERIA.map((item, idx) => {
                           const IconComp = item.icon;
-                          const currentSpec =
+                          const spec =
                             activeGradeTab === "A"
                               ? item.gradeA
                               : activeGradeTab === "B"
-                              ? item.gradeB
-                              : item.gradeC;
-
-                          const badgeStyle =
-                            activeGradeTab === "A"
-                              ? "bg-emerald-950/50 text-emerald-300 border-emerald-800/60"
-                              : activeGradeTab === "B"
-                              ? "bg-sky-950/50 text-sky-300 border-sky-800/60"
-                              : "bg-rose-950/50 text-rose-300 border-rose-800/60";
-
+                                ? item.gradeB
+                                : item.gradeC;
                           return (
                             <div
                               key={item.id}
-                              className="p-3 sm:p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-slate-700/80 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
+                              className="px-4 py-2 rounded-lg bg-[#F7F8FA] border border-slate-200 flex items-center justify-between gap-4"
                             >
-                              <div className="flex items-start gap-3">
-                                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-400 shrink-0 mt-0.5">
-                                  <IconComp size={16} />
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="size-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-[#0C1E35] shrink-0">
+                                  <IconComp className="size-4" strokeWidth={1.75} />
                                 </div>
-                                <div>
-                                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                    <h4 className="text-xs sm:text-sm font-bold text-white">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-[#0C1E35]">
                                       {idx + 1}. {item.nameTh}
-                                    </h4>
-                                    <span className="text-[10px] sm:text-[11px] text-slate-400 font-normal">
-                                      ({item.nameEn})
+                                    </span>
+                                    <span className="text-[11px] text-slate-500">
+                                      ({spec.title})
                                     </span>
                                   </div>
-                                  <p className="text-[11px] sm:text-xs text-white font-medium mt-1 leading-snug">
-                                    {currentSpec.title}
-                                  </p>
-                                  <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-relaxed">
-                                    {currentSpec.description}
+                                  <p className="text-[11px] text-slate-600 truncate">
+                                    {spec.description}
                                   </p>
                                 </div>
                               </div>
-
-                              <div className="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-1 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
-                                <span className={`px-2.5 py-0.5 rounded text-[10px] sm:text-[11px] border font-medium ${badgeStyle}`}>
-                                  {currentSpec.status}
+                              <div className="text-right shrink-0 flex items-center gap-3">
+                                <span className="text-[11px] font-medium text-slate-700">
+                                  {spec.status}
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-mono">
-                                  ตัดคะแนน: {currentSpec.points} / {item.maxDemerit}
+                                <span className="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-[11px] text-[#0C1E35] tabular-nums">
+                                  {spec.points} / {item.maxDemerit}
                                 </span>
                               </div>
                             </div>
@@ -849,714 +1528,245 @@ export function App() {
                         })}
                       </div>
                     </div>
-                  )}
-
-                  {/* TABLE VIEW: Executive Comparison Matrix */}
-                  {viewMode === "table" && (
-                    <div className="mt-4 sm:mt-5 overflow-x-auto">
-                      <table className="w-full text-left text-xs border-collapse min-w-[620px]">
+                  ) : (
+                    <div className="flex-1 min-h-0 overflow-hidden border border-slate-200 rounded-lg">
+                      <table className="w-full h-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="border-b border-slate-800 bg-slate-900/90 text-slate-300">
+                          <tr className="bg-[#F7F8FA] border-b border-slate-200 text-[#0C1E35]">
                             <th className="py-2.5 px-3 font-semibold w-[22%]">มิติการตรวจวัด</th>
-                            <th className="py-2.5 px-3 font-semibold text-emerald-300 w-[26%]">
-                              เกรด A (สดพรีเมียม)
+                            <th className="py-2.5 px-3 font-semibold text-emerald-800 w-[26%]">
+                              เกรด A (0–4 คะแนน)
                             </th>
-                            <th className="py-2.5 px-3 font-semibold text-sky-300 w-[26%]">
-                              เกรด B (สดปานกลาง)
+                            <th className="py-2.5 px-3 font-semibold text-sky-800 w-[26%]">
+                              เกรด B (5–9 คะแนน)
                             </th>
-                            <th className="py-2.5 px-3 font-semibold text-rose-300 w-[26%]">
-                              เกรด C (เสื่อมสภาพ)
+                            <th className="py-2.5 px-3 font-semibold text-red-800 w-[26%]">
+                              เกรด C/D (10–20 คะแนน)
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-800/80">
-                          {QIM_CRITERIA.map((item, idx) => {
-                            const IconComp = item.icon;
-                            return (
-                              <tr key={item.id} className="hover:bg-slate-900/40 transition-colors">
-                                <td className="py-3 px-3 align-top">
-                                  <div className="flex items-center gap-1.5 font-bold text-white">
-                                    <IconComp size={14} className="text-sky-400" />
-                                    <span>{idx + 1}. {item.nameTh}</span>
-                                  </div>
-                                  <span className="text-[10px] text-slate-400 block mt-0.5">
-                                    (0–{item.maxDemerit} คะแนน)
-                                  </span>
-                                </td>
-                                <td className="py-3 px-3 align-top text-slate-200">
-                                  <strong className="block text-emerald-300 font-medium mb-0.5">
-                                    {item.gradeA.title}
-                                  </strong>
-                                  <span className="text-[11px] text-slate-300 leading-relaxed block">
-                                    {item.gradeA.description}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-3 align-top text-slate-200">
-                                  <strong className="block text-sky-300 font-medium mb-0.5">
-                                    {item.gradeB.title}
-                                  </strong>
-                                  <span className="text-[11px] text-slate-300 leading-relaxed block">
-                                    {item.gradeB.description}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-3 align-top text-slate-200">
-                                  <strong className="block text-rose-300 font-medium mb-0.5">
-                                    {item.gradeC.title}
-                                  </strong>
-                                  <span className="text-[11px] text-slate-300 leading-relaxed block">
-                                    {item.gradeC.description}
-                                  </span>
-                                </td>
-                              </tr>
-                            );
-                          })}
+                        <tbody className="divide-y divide-slate-200">
+                          {QIM_CRITERIA.map((item, idx) => (
+                            <tr key={item.id}>
+                              <td className="py-2 px-3 align-middle">
+                                <div className="font-bold text-[#0C1E35]">
+                                  {idx + 1}. {item.nameTh}
+                                </div>
+                                <div className="text-[10px] text-slate-500">{item.nameEn}</div>
+                              </td>
+                              <td className="py-2 px-3 align-middle">
+                                <div className="font-semibold text-emerald-800">
+                                  {item.gradeA.title}
+                                </div>
+                              </td>
+                              <td className="py-2 px-3 align-middle">
+                                <div className="font-semibold text-sky-800">
+                                  {item.gradeB.title}
+                                </div>
+                              </td>
+                              <td className="py-2 px-3 align-middle">
+                                <div className="font-semibold text-red-800">
+                                  {item.gradeC.title}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
                         </tbody>
                       </table>
                     </div>
                   )}
                 </div>
-              </Stagger>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* ---------------------------------------------------------------
-              SECTION 3 — การคัดเกรดคุณภาพและคำแนะนำการจัดเก็บ
+              VIEW 4: GRADING & COLD-CHAIN STANDARDS (A–D Matrix)
               --------------------------------------------------------------- */}
-          <div
-            className="absolute inset-0 flex items-center justify-end px-4 sm:px-12 md:px-24 lg:px-32"
-            style={{
-              opacity: s3Opacity,
-              transition: "opacity 0.2s ease-out",
-              pointerEvents: s3Opacity > 0.3 ? "auto" : "none",
-            }}
-          >
-            <div className="max-w-xl text-left">
-              <Stagger visible={s3Opacity > 0.3} delay={0}>
-                <div className="p-5 sm:p-8 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/10 shadow-2xl">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-900/50 border border-emerald-600/50 text-emerald-300 text-xs font-semibold mb-3 sm:mb-4">
-                    <CheckCircle2 size={15} />
-                    <span>เกรด A | คุณภาพสูงสุดสำหรับบริโภคสด</span>
-                  </div>
-
-                  <h2 className="text-xl sm:text-4xl font-bold text-white leading-tight">
-                    ยกระดับมาตรฐานอาหารทะเล
-                    <br />
-                    <span className="text-sky-300 font-semibold">สร้างความเชื่อมั่นในทุกห่วงโซ่อุปทาน</span>
-                  </h2>
-
-                  <p className="mt-3 sm:mt-4 text-xs sm:text-base text-slate-200 font-normal leading-relaxed">
-                    ระบบช่วยให้ร้านอาหาร โรงแรม และผู้บริโภคสามารถคัดแยกอาหารทะเลสดพิเศษได้อย่างแม่นยำ พร้อมระบุระยะเวลาที่สามารถเก็บรักษาบนน้ำแข็ง (Cold-Chain 0–2°C) ได้อย่างชัดเจน
-                  </p>
-
-                  <div className="mt-5 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-800 grid grid-cols-2 gap-2.5 sm:gap-3 text-xs text-slate-300">
-                    <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
-                      <div className="flex items-center gap-1.5 text-sky-400 font-medium mb-1">
-                        <ThermometerSnowflake size={14} />
-                        <span>ควบคุมห่วงโซ่ความเย็น</span>
-                      </div>
-                      <span className="text-[11px] text-slate-300">จัดเก็บ 0–2°C เพื่อยืดอายุ</span>
+          {activeView === "grades" && (
+            <div className="h-full flex flex-col gap-3 min-h-0">
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-6 flex-1 flex flex-col justify-between gap-3 min-h-0">
+                <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-[#9E7E43] uppercase tracking-wider">
+                      <ShieldCheck className="size-3.5" strokeWidth={1.75} />
+                      <span>Freshness Grading & Cold-Chain Protocol</span>
                     </div>
-
-                    <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
-                      <div className="flex items-center gap-1.5 text-emerald-400 font-medium mb-1">
-                        <ShieldCheck size={14} />
-                        <span>ความปลอดภัยอาหาร</span>
-                      </div>
-                      <span className="text-[11px] text-slate-300">ตามมาตรฐาน TAS 7001</span>
-                    </div>
+                    <h2 className="text-base sm:text-2xl font-bold text-[#0C1E35]">
+                      เกณฑ์การคัดเกรดคุณภาพ A–D และการจัดเก็บ
+                    </h2>
                   </div>
-                </div>
-              </Stagger>
-            </div>
-          </div>
-
-          {/* ---------------------------------------------------------------
-              SECTION 4 — จุดเริ่มตรวจสอบความสด
-              --------------------------------------------------------------- */}
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 sm:px-12"
-            style={{
-              opacity: s4Opacity,
-              transition: "opacity 0.2s ease-out",
-              pointerEvents: s4Opacity > 0.3 ? "auto" : "none",
-            }}
-          >
-            <div className="max-w-2xl">
-              <Stagger visible={s4Opacity > 0.3} delay={0}>
-                <div className="p-6 sm:p-12 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/10 shadow-2xl flex flex-col items-center">
-                  <FreshScanLogo className="mb-3 sm:mb-4" size="lg" />
-
-                  <h2 className="text-2xl sm:text-5xl font-bold text-white leading-tight mb-3 sm:mb-4">
-                    ตรวจสอบความสดอาหารทะเล
-                    <br />
-                    <span className="text-sky-300 font-semibold">ได้ด้วยตัวคุณเองทันที</span>
-                  </h2>
-
-                  <p className="text-xs sm:text-base text-slate-200 font-normal max-w-lg mb-6 sm:mb-8 leading-relaxed">
-                    เพียงถ่ายภาพหรืออัปโหลดภาพอาหารทะเล ระบบ AI จะทำการประมวลผลตามดัชนี QIM และออกรายงานประเมินผลความสดทันที
-                  </p>
-
                   <button
-                    onClick={() => setScannerOpen(true)}
-                    className="pointer-events-auto rounded-xl px-6 sm:px-8 py-3.5 sm:py-4 bg-sky-600 hover:bg-sky-500 text-white text-sm sm:text-lg font-semibold flex items-center gap-2.5 sm:gap-3 transition-all shadow-xl cursor-pointer border border-sky-400/40 active:scale-95"
+                    onClick={() => setActiveView("scanner")}
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0C1E35] text-white text-xs font-semibold cursor-pointer"
                   >
-                    <Camera size={20} />
-                    <span>เปิดระบบตรวจสอบความสดอาหารทะเล</span>
-                    <ArrowRight size={18} />
+                    <Camera className="size-3.5" />
+                    <span>ตรวจวัดตัวอย่าง</span>
                   </button>
                 </div>
-              </Stagger>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* ===================================================================
-          OFFICIAL SEAFOOD INSPECTION SUITE MODAL (Optimized for Mobile & Desktop)
-          Designed as an authoritative, certified marine quality inspection portal
-          =================================================================== */}
-      {scannerOpen && (
-        <div className="fixed inset-0 z-[120] bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-2 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
-          <div className="relative w-full max-w-5xl bg-slate-900/98 border border-sky-500/30 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 text-white shadow-2xl flex flex-col gap-3.5 sm:gap-5 my-auto max-h-[96dvh] shadow-sky-950/50">
-            {/* Close Button (Touch Friendly 44px) */}
-            <button
-              onClick={() => {
-                setScannerOpen(false);
-                setValidationError(null);
-              }}
-              className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700 transition-all cursor-pointer z-20 active:scale-95"
-              aria-label="Close Scanner"
-            >
-              <X size={20} />
-            </button>
-
-            {/* Official Laboratory & Standards Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-800/90 pb-3 sm:pb-4 pr-12">
-              <div className="flex items-center gap-3">
-                <FreshScanLogo size="md" />
-                <div className="hidden sm:block h-7 w-px bg-slate-700" />
-                <div className="hidden sm:flex flex-col text-left">
-                  <span className="text-[11px] font-semibold text-sky-300 tracking-wide uppercase">
-                    ศูนย์ตรวจประเมินคุณภาพและสุขอนามัยอาหารทะเลแห่งชาติ
-                  </span>
-                  <span className="text-[9px] text-slate-400">
-                    มาตรฐาน TAS 7001-2550 (ปลา) · TAS 7002-2550 (กุ้ง) · TAS 7004-2550 (หมึก) · FAO TP 348
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                <div className="px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-[10px] text-slate-300 flex items-center gap-1.5 font-mono">
-                  <Award size={12} className="text-sky-400" />
-                  <span>{analyzeResult?.certificateId ?? "TAS-FS-2026-CERT"}</span>
-                </div>
-                <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] text-emerald-400 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Edge Computer Vision พร้อมใช้งาน</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive 4-Category Species Selector Bar */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-xs text-slate-400 px-0.5">
-                <span className="font-medium text-slate-300 flex items-center gap-1">
-                  <SlidersHorizontal size={13} className="text-sky-400" />
-                  <span>ประเภทวัตถุดิบอาหารทะเล:</span>
-                </span>
-                {analyzeResult?.detectedTypeGuess && (
-                  <span className="text-[11px] text-sky-400 flex items-center gap-1">
-                    <Sparkles size={12} />
-                    <span>AI แนะนำ: {SEAFOOD_TYPES.find(t => t.id === analyzeResult.detectedTypeGuess)?.labelTh.split("และ")[0]}</span>
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {SEAFOOD_TYPES.map((type) => {
-                  const isSelected = selectedSpecies === type.id;
-                  const isDetected = analyzeResult?.detectedTypeGuess === type.id;
-                  return (
-                    <button
-                      key={type.id}
-                      onClick={() => handleSpeciesSelect(type.id)}
-                      className={`relative flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? "bg-gradient-to-r from-sky-950/80 to-slate-900 border-sky-400 shadow-md shadow-sky-950/60 ring-1 ring-sky-400/40 text-white"
-                          : "bg-slate-950/40 border-slate-800 hover:border-slate-700 hover:bg-slate-900 text-slate-300"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xl shrink-0">
-                          {type.id === "fish" ? "🐟" : type.id === "shrimp" ? "🦐" : type.id === "squid" ? "🦑" : "🦪"}
-                        </span>
-                        <div className="truncate">
-                          <span className="text-xs font-semibold block truncate leading-tight">
-                            {type.labelTh.split("และ")[0]}
-                          </span>
-                          <span className="text-[9px] text-slate-400 block truncate leading-tight">
-                            {type.standardDoc.split(" &")[0]}
+                {/* 4-Grade Selector Tabs */}
+                <div className="shrink-0 grid grid-cols-4 gap-2">
+                  {FRESHNESS_GRADES.map((g) => {
+                    const active = selectedGradeInfo === g.id;
+                    return (
+                      <button
+                        key={g.id}
+                        onClick={() => setSelectedGradeInfo(g.id)}
+                        className={`p-2 sm:p-3 rounded-lg border text-left cursor-pointer transition-colors ${
+                          active
+                            ? "bg-[#0C1E35] border-[#0C1E35] text-white"
+                            : "bg-[#F7F8FA] border-slate-200 hover:border-slate-300 text-[#0C1E35]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs sm:text-base font-bold">เกรด {g.id}</span>
+                          <span
+                            className={`hidden sm:inline text-[10px] font-mono ${
+                              active ? "text-slate-300" : "text-slate-500"
+                            }`}
+                          >
+                            {g.qimDemeritRange[0]}–{g.qimDemeritRange[1]} แต้ม
                           </span>
                         </div>
-                      </div>
-                      {isDetected && (
-                        <span className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 shrink-0">
-                          AI แนะนำ
+                        <span
+                          className={`text-[10px] sm:text-xs block truncate mt-0.5 ${
+                            active ? "text-slate-300" : "text-slate-600"
+                          }`}
+                        >
+                          {g.scoreRange[0]}–{g.scoreRange[1]}%
                         </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Hidden File Inputs */}
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageUpload}
-            />
-            <input
-              type="file"
-              ref={cameraInputRef}
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={handleImageUpload}
-            />
-
-            {/* Inspection Workspace Grid */}
-            <div className="grid lg:grid-cols-12 gap-3.5 sm:gap-6 items-stretch overflow-y-auto pr-0.5">
-              {/* Left Column: Dropzone or Image Viewport (5 Cols) */}
-              <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl bg-slate-950/80 border border-slate-800/90 p-3 sm:p-4 min-h-[280px]">
-                {!uploadedImage ? (
-                  /* Clean Dropzone with Mobile-Friendly Direct Buttons */
-                  <div className="my-auto py-7 sm:py-9 px-3 sm:px-5 flex flex-col items-center justify-center text-center border-2 border-dashed border-slate-700/80 rounded-xl bg-slate-900/30">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sky-950/60 border border-sky-800/60 flex items-center justify-center text-sky-400 mb-3 sm:mb-4 shadow-lg shadow-sky-950/60">
-                      <Camera size={26} />
-                    </div>
-                    <h4 className="text-sm sm:text-base font-semibold text-white">
-                      ถ่ายภาพหรืออัปโหลดอาหารทะเล
-                    </h4>
-                    <p className="text-[11px] sm:text-xs text-slate-400 max-w-xs mt-1.5 leading-relaxed">
-                      ถ่ายภาพส่วนหัว ดวงตา เหงือก เปลือก หรือลำตัวปลา กุ้ง หมึก หอย ให้ชัดเจน
-                    </p>
-
-                    <div className="mt-4 sm:mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 sm:gap-2.5 w-full">
-                      <button
-                        onClick={() => cameraInputRef.current?.click()}
-                        className="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg active:scale-95 border border-sky-400/40"
-                      >
-                        <Camera size={18} />
-                        <span>ถ่ายภาพด้วยกล้อง</span>
                       </button>
-                      <button
-                        onClick={() => fileInputRef.current?.click()}
-                        className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+                    );
+                  })}
+                </div>
+
+                {/* Selected Grade Authoritative Details */}
+                <div className="flex-1 flex flex-col justify-between gap-2.5 sm:gap-4 min-h-0">
+                  <div
+                    className={`p-3 sm:p-5 rounded-xl border flex items-center justify-between gap-3 ${
+                      GRADE_STYLE[currentGradeDetail.id].badge
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`size-11 sm:size-14 rounded-lg flex items-center justify-center text-xl sm:text-2xl font-bold border ${
+                          GRADE_STYLE[currentGradeDetail.id].box
+                        }`}
                       >
-                        <Upload size={16} />
-                        <span>เลือกรูปภาพจากเครื่อง</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  /* Image Viewport */
-                  <div className="flex flex-col h-full justify-between gap-2.5">
-                    <div className="relative rounded-xl overflow-hidden border border-slate-700 bg-black flex items-center justify-center max-h-[220px] sm:max-h-[300px]">
-                      <img
-                        src={uploadedImage}
-                        alt="Seafood sample"
-                        className="w-full h-full object-contain max-h-[220px] sm:max-h-[300px]"
-                      />
-
-                      {/* Scanning Line & Laser Beam */}
-                      {isScanning && (
-                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-cyan-300 to-sky-400 shadow-[0_0_14px_rgba(56,189,248,1)] animate-[bounce_1.5s_infinite] pointer-events-none" />
-                      )}
-
-                      {/* Professional Corner Reticles */}
-                      <div className="absolute top-2.5 left-2.5 w-3.5 h-3.5 border-t-2 border-l-2 border-sky-400/80 pointer-events-none" />
-                      <div className="absolute top-2.5 right-2.5 w-3.5 h-3.5 border-t-2 border-r-2 border-sky-400/80 pointer-events-none" />
-                      <div className="absolute bottom-2.5 left-2.5 w-3.5 h-3.5 border-b-2 border-l-2 border-sky-400/80 pointer-events-none" />
-                      <div className="absolute bottom-2.5 right-2.5 w-3.5 h-3.5 border-b-2 border-r-2 border-sky-400/80 pointer-events-none" />
-
-                      {/* Error Badge on Photo if not seafood */}
-                      {validationError && (
-                        <div className="absolute inset-x-0 bottom-0 bg-rose-950/95 border-t border-rose-500/60 py-2 px-3 flex items-center justify-center gap-2 text-[11px] text-rose-200 backdrop-blur-md">
-                          <AlertTriangle size={15} className="text-rose-400 shrink-0" />
-                          <span className="font-semibold">ไม่พบคุณลักษณะอาหารทะเลในภาพ</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Viewport Action Controls */}
-                    <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-800 text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() => cameraInputRef.current?.click()}
-                          className="px-2.5 py-1.5 rounded-lg bg-sky-600/90 hover:bg-sky-500 text-white flex items-center gap-1.5 transition-colors cursor-pointer text-xs font-medium"
-                        >
-                          <Camera size={13} />
-                          <span>ถ่ายใหม่</span>
-                        </button>
-                        <button
-                          onClick={() => fileInputRef.current?.click()}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors cursor-pointer text-xs"
-                        >
-                          เปลี่ยนรูป
-                        </button>
-                        <button
-                          onClick={() => executeAnalysis(uploadedImage)}
-                          disabled={isScanning}
-                          className="px-2.5 py-1.5 rounded-lg bg-sky-950/70 hover:bg-sky-900 border border-sky-700/60 text-sky-200 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 text-xs"
-                        >
-                          <RefreshCw size={12} className={isScanning ? "animate-spin" : ""} />
-                          <span>สแกนซ้ำ</span>
-                        </button>
+                        {currentGradeDetail.id}
                       </div>
-
-                      <button
-                        onClick={() => {
-                          setUploadedImage(null);
-                          setAnalyzeResult(null);
-                          setValidationError(null);
-                        }}
-                        className="text-slate-400 hover:text-rose-300 transition-colors cursor-pointer p-1 text-xs"
-                      >
-                        ลบภาพ
-                      </button>
+                      <div>
+                        <h3 className="text-sm sm:text-lg font-bold text-[#0C1E35]">
+                          {currentGradeDetail.labelTh}
+                        </h3>
+                        <p className="text-[11px] sm:text-xs text-slate-600">
+                          {currentGradeDetail.labelEn} · คะแนน QIM{" "}
+                          {currentGradeDetail.qimDemeritRange[0]}–
+                          {currentGradeDetail.qimDemeritRange[1]} / 20
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Right Column: Validation Error OR Detailed Official Assessment Report (7 Cols) */}
-              <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl bg-slate-950/80 border border-slate-800/90 p-3.5 sm:p-5">
-                {isScanning ? (
-                  <div className="my-auto py-10 sm:py-14 flex flex-col items-center justify-center text-center gap-3.5">
-                    <div className="relative">
-                      <RefreshCw className="size-10 text-sky-400 animate-spin" />
-                      <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-sky-300">
-                        QIM
+                    <div className="text-right shrink-0">
+                      <span className="text-[10px] text-slate-600 block">ช่วงดัชนีความสด</span>
+                      <span className="text-base sm:text-2xl font-bold text-[#0C1E35] tabular-nums">
+                        {currentGradeDetail.scoreRange[0]}–{currentGradeDetail.scoreRange[1]}%
                       </span>
                     </div>
-                    <div>
-                      <h4 className="text-sm sm:text-base font-semibold text-white">
-                        {scanStep === 1
-                          ? "1/3 กำลังตรวจวัดคุณลักษณะทางกายภาพ..."
-                          : scanStep === 2
-                          ? "2/3 กำลังวิเคราะห์เม็ดสีชีวภาพและชีวมิติ..."
-                          : "3/3 กำลังคำนวณคะแนนมาตรฐาน QIM & TAS..."}
-                      </h4>
-                      <p className="text-xs text-slate-400 mt-1">
-                        ประมวลผลด้วย Edge Computer Vision ตามเกณฑ์ {SEAFOOD_TYPES.find(t => t.id === selectedSpecies)?.standardDoc}
+                  </div>
+
+                  <div className="grid sm:grid-cols-3 gap-2.5 sm:gap-3 flex-1 min-h-0">
+                    <div className="p-3 sm:p-4 rounded-xl bg-[#F7F8FA] border border-slate-200 flex flex-col justify-center">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0C1E35] mb-1">
+                        <CheckCircle2 className="size-4 text-[#0E5A73]" strokeWidth={1.75} />
+                        <span>แนวทางปฏิบัติและการบริโภค</span>
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed">
+                        {currentGradeDetail.actionTh}
+                      </p>
+                    </div>
+
+                    <div className="p-3 sm:p-4 rounded-xl bg-[#F7F8FA] border border-slate-200 flex flex-col justify-center">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0C1E35] mb-1">
+                        <ThermometerSnowflake
+                          className="size-4 text-[#0E5A73]"
+                          strokeWidth={1.75}
+                        />
+                        <span>การควบคุม Cold-Chain</span>
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed">
+                        {currentGradeDetail.storageRecommendationTh}
+                      </p>
+                    </div>
+
+                    <div className="p-3 sm:p-4 rounded-xl bg-[#F7F8FA] border border-slate-200 flex flex-col justify-center">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0C1E35] mb-1">
+                        <ShieldCheck className="size-4 text-[#9E7E43]" strokeWidth={1.75} />
+                        <span>ความปลอดภัยและเมนูแนะนำ</span>
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed">
+                        <strong className="text-[#0C1E35]">{currentGradeDetail.riskTh}</strong>
+                        <span className="block mt-0.5 text-slate-600">
+                          การปรุงอาหาร: {currentGradeDetail.culinaryUseTh}
+                        </span>
                       </p>
                     </div>
                   </div>
-                ) : validationError ? (
-                  /* =========================================================
-                     OFFICIAL NON-SEAFOOD SAMPLE REJECTION CARD
-                     ========================================================= */
-                  <div className="my-auto py-6 sm:py-8 px-2 sm:px-4 flex flex-col items-center justify-center text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-400 flex items-center justify-center mb-3.5 shadow-xl shadow-rose-950/50">
-                      <AlertTriangle size={30} />
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30 mb-2">
-                      การปฏิเสธตัวอย่างวัตถุดิบ (SAMPLE REJECTED)
-                    </span>
-                    <h3 className="text-base sm:text-lg font-bold text-white mb-2 leading-snug">
-                      {validationError.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 max-w-sm leading-relaxed mb-4">
-                      {validationError.message}
-                    </p>
-
-                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-left text-xs text-slate-300 max-w-sm mb-5 space-y-1">
-                      <span className="font-semibold text-sky-300 block mb-1">คำแนะนำในการถ่ายภาพอาหารทะเล:</span>
-                      <p className="text-[11px] text-slate-400">• ถ่ายในบริเวณที่มีแสงสว่างเพียงพอ</p>
-                      <p className="text-[11px] text-slate-400">• โฟกัสส่วนหัว ดวงตา เหงือก เปลือก หรือลำตัวชัดเจน</p>
-                      <p className="text-[11px] text-slate-400">• หลีกเลี่ยงภาพเอกสาร ภาพทัศนียภาพ หรือภาพพื้นผิวสีเรียบ</p>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-                      <button
-                        onClick={() => cameraInputRef.current?.click()}
-                        className="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow active:scale-95"
-                      >
-                        <Camera size={16} />
-                        <span>ถ่ายภาพอาหารทะเลใหม่ด้วยกล้อง</span>
-                      </button>
-                      <button
-                        onClick={() => fileInputRef.current?.click()}
-                        className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
-                      >
-                        <Upload size={16} />
-                        <span>เลือกรูปภาพอื่น</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : analyzeResult ? (
-                  /* =========================================================
-                     OFFICIAL SEAFOOD ASSESSMENT REPORT & CERTIFICATE
-                     ========================================================= */
-                  <div className="flex flex-col h-full justify-between gap-3">
-                    {/* Navigation Tabs (สลับดูใบรับรอง / เกณฑ์ 5 มิติ / การจัดเก็บ) */}
-                    <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs">
-                      <button
-                        onClick={() => setActiveModalTab("certificate")}
-                        className={`flex-1 py-1.5 px-2 rounded-lg font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                          activeModalTab === "certificate"
-                            ? "bg-sky-600 text-white shadow-sm font-semibold"
-                            : "text-slate-400 hover:text-slate-200"
-                        }`}
-                      >
-                        <Award size={13} />
-                        <span>ใบรับรอง & ผลรวม</span>
-                      </button>
-                      <button
-                        onClick={() => setActiveModalTab("dimensions")}
-                        className={`flex-1 py-1.5 px-2 rounded-lg font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                          activeModalTab === "dimensions"
-                            ? "bg-sky-600 text-white shadow-sm font-semibold"
-                            : "text-slate-400 hover:text-slate-200"
-                        }`}
-                      >
-                        <Layers size={13} />
-                        <span>เกณฑ์ QIM รายมิติ</span>
-                      </button>
-                      <button
-                        onClick={() => setActiveModalTab("storage")}
-                        className={`flex-1 py-1.5 px-2 rounded-lg font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                          activeModalTab === "storage"
-                            ? "bg-sky-600 text-white shadow-sm font-semibold"
-                            : "text-slate-400 hover:text-slate-200"
-                        }`}
-                      >
-                        <ShieldCheck size={13} />
-                        <span>การจัดเก็บ & ความปลอดภัย</span>
-                      </button>
-                    </div>
-
-                    {/* TAB 1: OFFICIAL CERTIFICATE & SUMMARY */}
-                    {activeModalTab === "certificate" && (
-                      <div className="space-y-3 animate-in fade-in duration-150">
-                        {/* Certificate Header Banner */}
-                        <div
-                          className="p-3.5 rounded-xl border flex items-center justify-between"
-                          style={{
-                            backgroundColor:
-                              analyzeResult.overallGrade === "A"
-                                ? "rgba(16, 185, 129, 0.12)"
-                                : analyzeResult.overallGrade === "B"
-                                ? "rgba(14, 165, 233, 0.12)"
-                                : analyzeResult.overallGrade === "C"
-                                ? "rgba(245, 158, 11, 0.12)"
-                                : "rgba(244, 63, 94, 0.12)",
-                            borderColor:
-                              analyzeResult.overallGrade === "A"
-                                ? "rgba(16, 185, 129, 0.4)"
-                                : analyzeResult.overallGrade === "B"
-                                ? "rgba(14, 165, 233, 0.4)"
-                                : analyzeResult.overallGrade === "C"
-                                ? "rgba(245, 158, 11, 0.4)"
-                                : "rgba(244, 63, 94, 0.4)",
-                          }}
-                        >
-                          <div className="flex items-center gap-3">
-                            {/* Grade Stamp */}
-                            <div
-                              className="w-13 h-13 rounded-2xl flex flex-col items-center justify-center font-bold shadow-lg border"
-                              style={{
-                                backgroundColor:
-                                  analyzeResult.overallGrade === "A"
-                                    ? "#059669"
-                                    : analyzeResult.overallGrade === "B"
-                                    ? "#0284c7"
-                                    : analyzeResult.overallGrade === "C"
-                                    ? "#d97706"
-                                    : "#dc2626",
-                                borderColor: "#ffffff33",
-                              }}
-                            >
-                              <span className="text-[10px] text-white/80 leading-none">GRADE</span>
-                              <span className="text-2xl text-white leading-none font-black">{analyzeResult.overallGrade}</span>
-                            </div>
-
-                            <div>
-                              <span className="text-sm sm:text-base font-bold text-white block">
-                                {analyzeResult.gradeTh}
-                              </span>
-                              <span className="text-[10px] sm:text-xs text-slate-300 block">
-                                มาตรฐาน {analyzeResult.standardDoc} · ความแม่นยำ {(analyzeResult.confidence * 100).toFixed(0)}%
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="text-right">
-                            <span className="text-[10px] text-slate-400 block">ดัชนีความสด</span>
-                            <span className="text-xl sm:text-2xl font-black text-sky-400 tabular-nums">
-                              {analyzeResult.freshnessIndex}%
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Official Verdict Description */}
-                        <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 leading-relaxed">
-                          <span className="font-semibold text-white block mb-0.5">ข้อสรุปการตรวจประเมิน:</span>
-                          <p>{analyzeResult.verdict}</p>
-                        </div>
-
-                        {/* 3 Metric Cards */}
-                        <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                          <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                            <span className="text-[10px] text-slate-400 block mb-0.5">คะแนนข้อบกพร่อง QIM</span>
-                            <span className="text-sm font-bold text-sky-400">
-                              {analyzeResult.qimScore} <span className="text-[10px] text-slate-400 font-normal">/ 20</span>
-                            </span>
-                          </div>
-
-                          <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                            <span className="text-[10px] text-slate-400 block mb-0.5">อายุจัดเก็บบนน้ำแข็ง</span>
-                            <span className="text-xs font-bold text-emerald-400 truncate block">
-                              {analyzeResult.overallGrade === "A" ? "4–5 วัน" : analyzeResult.overallGrade === "B" ? "2–3 วัน" : "ปรุงสุกทันที"}
-                            </span>
-                          </div>
-
-                          <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                            <span className="text-[10px] text-slate-400 block mb-0.5">ความปลอดภัย</span>
-                            <span className="text-xs font-bold text-cyan-300 truncate block">
-                              {analyzeResult.overallGrade === "A" ? "ทานสดได้" : "ปรุงสุก 100°C"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Action: Print Official Certificate */}
-                        <div className="pt-1 flex items-center justify-between">
-                          <span className="text-[11px] text-slate-400">
-                            ชนิดที่ประเมิน: <strong className="text-white font-medium">{analyzeResult.speciesGuess.commonTh}</strong> ({analyzeResult.speciesGuess.scientific})
-                          </span>
-                          <button
-                            onClick={() => window.print()}
-                            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                          >
-                            <Printer size={13} />
-                            <span>พิมพ์ใบรับรอง</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* TAB 2: DETAILED QIM 5-DIMENSIONS */}
-                    {activeModalTab === "dimensions" && (
-                      <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1 animate-in fade-in duration-150">
-                        {analyzeResult.criteriaScores.map((criterion, idx) => {
-                          const percent = Math.min(100, Math.max(0, ((criterion.maxDemerit - criterion.demeritPoints) / criterion.maxDemerit) * 100));
-                          return (
-                            <div key={criterion.id} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="font-semibold text-white">
-                                  {idx + 1}. {criterion.labelTh}
-                                </span>
-                                <div className="flex items-center gap-1.5">
-                                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                                    criterion.status === "optimal"
-                                      ? "bg-emerald-500/20 text-emerald-300"
-                                      : criterion.status === "acceptable"
-                                      ? "bg-amber-500/20 text-amber-300"
-                                      : "bg-rose-500/20 text-rose-300"
-                                  }`}>
-                                    {criterion.status === "optimal" ? "ดีเยี่ยม" : criterion.status === "acceptable" ? "ยอมรับได้" : "เสื่อมสภาพ"}
-                                  </span>
-                                  <span className="font-mono text-slate-300 text-[11px]">
-                                    {criterion.demeritPoints} / {criterion.maxDemerit}
-                                  </span>
-                                </div>
-                              </div>
-
-                              <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mb-1.5">
-                                <div
-                                  className="h-full rounded-full transition-all"
-                                  style={{
-                                    width: `${percent}%`,
-                                    backgroundColor:
-                                      percent > 70 ? "#10b981" : percent > 40 ? "#f59e0b" : "#f43f5e",
-                                  }}
-                                />
-                              </div>
-
-                              <p className="text-[10px] text-slate-400 leading-snug">
-                                {criterion.noteTh}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* TAB 3: STORAGE & SAFETY GUIDELINES */}
-                    {activeModalTab === "storage" && (
-                      <div className="space-y-2.5 animate-in fade-in duration-150 text-xs">
-                        <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                          <div className="flex items-center gap-2 text-sky-400 font-semibold mb-1">
-                            <ThermometerSnowflake size={15} />
-                            <span>การควบคุมห่วงโซ่ความเย็น (Cold Chain 0–2°C)</span>
-                          </div>
-                          <p className="text-slate-300 text-[11px] leading-relaxed">
-                            {analyzeResult.storageRecommendationTh}
-                          </p>
-                        </div>
-
-                        <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                          <div className="flex items-center gap-2 text-emerald-400 font-semibold mb-1">
-                            <ShieldCheck size={15} />
-                            <span>ความเหมาะสมด้านการประกอบอาหาร</span>
-                          </div>
-                          <p className="text-slate-300 text-[11px] leading-relaxed">
-                            {analyzeResult.culinaryUseTh}
-                          </p>
-                        </div>
-
-                        {analyzeResult.safetyWarning && (
-                          <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 text-rose-300 text-[11px] leading-relaxed">
-                            {analyzeResult.safetyWarning}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  /* Waiting for image */
-                  <div className="my-auto py-8 sm:py-12 flex flex-col items-center justify-center text-center text-slate-400">
-                    <FileText size={32} className="text-slate-600 mb-2" />
-                    <p className="text-xs sm:text-sm text-slate-300 font-medium">
-                      รอการอัปโหลดภาพอาหารทะเล
-                    </p>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 max-w-xs mt-1">
-                      กรุณาถ่ายภาพหรือเลือกภาพอาหารทะเลด้านซ้ายเพื่อรับผลการประเมิน QIM
-                    </p>
-                  </div>
-                )}
-
-                {/* Modal Footer */}
-                <div className="pt-2.5 sm:pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] sm:text-xs text-slate-400 mt-2">
-                  <span>มาตรฐานอ้างอิง: TAS 7001-2550 & European QIM</span>
-                  <button
-                    onClick={() => {
-                      setScannerOpen(false);
-                      setValidationError(null);
-                    }}
-                    className="text-slate-300 hover:text-white transition-colors cursor-pointer p-1 font-medium"
-                  >
-                    ปิดหน้าต่าง
-                  </button>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </main>
+
+      {/* ===================================================================
+          MOBILE STATIC BOTTOM BAR (Zero vertical scroll, crisp icons only)
+          =================================================================== */}
+      <nav className="no-print md:hidden shrink-0 bg-white border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-5 gap-1">
+        <button
+          onClick={() => setActiveView("overview")}
+          className={`py-1.5 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer transition-colors ${
+            activeView === "overview" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+          }`}
+        >
+          <Home className="size-4" strokeWidth={1.75} />
+          <span>หน้าหลัก</span>
+        </button>
+        <button
+          onClick={() => setActiveView("scanner")}
+          className={`py-1.5 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer transition-colors ${
+            activeView === "scanner" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+          }`}
+        >
+          <Camera className="size-4" strokeWidth={1.75} />
+          <span>ตรวจวัด</span>
+        </button>
+        <button
+          onClick={() => setActiveView("criteria")}
+          className={`py-1.5 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer transition-colors ${
+            activeView === "criteria" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+          }`}
+        >
+          <Scale className="size-4" strokeWidth={1.75} />
+          <span>เกณฑ์ QIM</span>
+        </button>
+        <button
+          onClick={() => setActiveView("grades")}
+          className={`py-1.5 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer transition-colors ${
+            activeView === "grades" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+          }`}
+        >
+          <ShieldCheck className="size-4" strokeWidth={1.75} />
+          <span>เกรด A–D</span>
+        </button>
+        <Link
+          to="/species"
+          className="py-1.5 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-600 hover:text-[#0C1E35]"
+        >
+          <BookOpen className="size-4" strokeWidth={1.75} />
+          <span>สายพันธุ์</span>
+        </Link>
+      </nav>
     </div>
   );
 }

@@ -1,82 +1,110 @@
 import { Link } from "@tanstack/react-router";
-import { Fish, Camera, ShieldCheck, Compass, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
+import { Camera, Home, BookOpen, Database, Scale } from "lucide-react";
+import { FreshScanSeal } from "@/components/FreshScanIcons";
 
-const navItems = [
-  { href: "/analyze", label: "สแกนความสด", isRoute: true },
-  { href: "/#realms", label: "4 สัตว์น้ำใต้ทะเล", isRoute: false },
-  { href: "/species", label: "คู่มือสายพันธุ์", isRoute: true },
-  { href: "/dataset", label: "มาตรฐาน QIM", isRoute: true },
+export interface NavbarProps {
+  activeRoute?: "/" | "/analyze" | "/species" | "/dataset";
+  rightSlot?: React.ReactNode;
+}
+
+const navLinks = [
+  { to: "/" as const, label: "หน้าหลัก", icon: Home },
+  { to: "/analyze" as const, label: "ตรวจวัดความสด", icon: Camera },
+  { to: "/species" as const, label: "คู่มือสายพันธุ์", icon: BookOpen },
+  { to: "/dataset" as const, label: "ฐานข้อมูลมาตรฐาน", icon: Database },
 ];
 
-export function Navbar() {
+export function Navbar({ activeRoute, rightSlot }: NavbarProps) {
   return (
-    <motion.header
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="fixed top-0 inset-x-0 z-50 px-4 pt-4"
-    >
-      <div className="mx-auto max-w-6xl">
-        <div className="relative rounded-2xl border border-white/10 bg-slate-950/80 backdrop-blur-xl px-5 py-3 flex items-center justify-between shadow-2xl shadow-cyan-950/20">
-          {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="relative size-10 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-blue-600 p-0.5 shadow-lg shadow-sky-500/25 group-hover:shadow-sky-400/40 transition-shadow">
-              <div className="size-full bg-slate-950 rounded-[10px] grid place-items-center">
-                <Fish className="size-5 text-sky-400 group-hover:scale-110 transition-transform" strokeWidth={2.2} />
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display font-extrabold text-lg tracking-tight text-white">
-                  FreshScan<span className="text-sky-400 font-light">Marine</span>
-                </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                  QIM 2.0
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 hidden sm:block">
-                ระบบตรวจประเมินคุณภาพอาหารทะเลมาตรฐานสากล
-              </p>
-            </div>
-          </Link>
-
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 bg-white/5 rounded-xl p-1 border border-white/5">
-            {navItems.map((item) =>
-              item.isRoute ? (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all [&.active]:bg-sky-500/20 [&.active]:text-sky-300 [&.active]:border [&.active]:border-sky-500/30"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all"
-                >
-                  {item.label}
-                </a>
-              ),
-            )}
-          </nav>
-
-          {/* Action Button */}
-          <div className="flex items-center gap-3">
-            <Link
-              to="/analyze"
-              className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:via-cyan-400 hover:to-blue-500 shadow-lg shadow-sky-500/25 hover:shadow-sky-400/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
-            >
-              <Camera className="size-3.5" />
-              <span>เริ่มตรวจวัดความสด</span>
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-            </Link>
+    <header className="no-print shrink-0 bg-white border-b border-slate-200 px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+      {/* Official Brand Identity */}
+      <Link to="/" className="flex items-center gap-2.5 min-w-0">
+        <FreshScanSeal className="size-9" />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="font-display font-bold text-base sm:text-lg tracking-tight text-[#0C1E35] leading-none">
+              FRESH<span className="text-[#9E7E43]">SCAN</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase bg-[#0C1E35] text-white leading-none">
+              QIM
+            </span>
           </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 truncate leading-tight mt-0.5">
+            ระบบตรวจประเมินมาตรฐานความสดอาหารทะเล
+          </p>
         </div>
+      </Link>
+
+      {/* Desktop Formal Tab Navigation */}
+      <nav className="hidden md:flex items-center gap-1 bg-[#F7F8FA] p-1 rounded-lg border border-slate-200">
+        {navLinks.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeRoute === item.to;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                isActive
+                  ? "bg-[#0C1E35] text-white"
+                  : "text-slate-600 hover:text-[#0C1E35] hover:bg-white"
+              }`}
+            >
+              <Icon className="size-3.5" strokeWidth={1.75} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Right Status / Action */}
+      <div className="flex items-center gap-2 shrink-0">
+        {rightSlot ?? (
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 bg-[#F7F8FA] text-[11px] font-medium text-slate-600">
+            <Scale className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
+            <span>TAS 7001–7004</span>
+          </div>
+        )}
+        <Link
+          to="/analyze"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs font-semibold text-white bg-[#0C1E35] hover:bg-[#163154] transition-colors"
+        >
+          <Camera className="size-3.5" strokeWidth={1.75} />
+          <span>สแกนตรวจสด</span>
+        </Link>
       </div>
-    </motion.header>
+    </header>
+  );
+}
+
+/**
+ * Mobile Static Bottom Navigation Bar (no floating/motion, fixed inside 100dvh flex shell)
+ */
+export function MobileBottomNav({
+  activeRoute,
+}: {
+  activeRoute: "/" | "/analyze" | "/species" | "/dataset";
+}) {
+  return (
+    <nav className="no-print md:hidden shrink-0 bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1">
+      {navLinks.map((item) => {
+        const Icon = item.icon;
+        const isActive = activeRoute === item.to;
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={`py-1.5 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+              isActive
+                ? "bg-[#0C1E35] text-white"
+                : "text-slate-600 hover:text-[#0C1E35] hover:bg-slate-50"
+            }`}
+          >
+            <Icon className="size-4" strokeWidth={1.75} />
+            <span className="truncate max-w-full">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

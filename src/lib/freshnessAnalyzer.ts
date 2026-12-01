@@ -159,7 +159,7 @@ function calculateDegradationSignal(
         dullYellowBrownRatio * 1.8 +
         Math.max(0, 0.72 - gillHemeIndex) * 1.6 +
         Math.max(0, 0.65 - corneaClarityScore) * 1.4 +
-        Math.max(0, 0.60 - skinGlossSheen) * 1.2 +
+        Math.max(0, 0.6 - skinGlossSheen) * 1.2 +
         Math.max(0, 0.32 - edgeSharpness) * 0.9 +
         darkSpotRatio * 1.2;
       break;
@@ -171,7 +171,7 @@ function calculateDegradationSignal(
         darkSpotRatio * 1.8 +
         dullYellowBrownRatio * 1.7 +
         Math.max(0, 0.55 - skinGlossSheen) * 1.2 +
-        Math.max(0, 0.30 - edgeSharpness) * 0.8 +
+        Math.max(0, 0.3 - edgeSharpness) * 0.8 +
         (1 - colorUniformity) * 0.5;
       break;
 
@@ -210,12 +210,18 @@ export async function analyzeImage(
   let seafoodType: SeafoodTypeId = "fish";
   let source: ImageInputSource;
 
-  if (typeof sourceOrType === "string" && ["fish", "shrimp", "squid", "shellfish"].includes(sourceOrType)) {
+  if (
+    typeof sourceOrType === "string" &&
+    ["fish", "shrimp", "squid", "shellfish"].includes(sourceOrType)
+  ) {
     seafoodType = sourceOrType as SeafoodTypeId;
     source = maybeSourceOrType as ImageInputSource;
   } else {
     source = sourceOrType as ImageInputSource;
-    if (typeof maybeSourceOrType === "string" && ["fish", "shrimp", "squid", "shellfish"].includes(maybeSourceOrType)) {
+    if (
+      typeof maybeSourceOrType === "string" &&
+      ["fish", "shrimp", "squid", "shellfish"].includes(maybeSourceOrType)
+    ) {
       seafoodType = maybeSourceOrType as SeafoodTypeId;
     }
   }
@@ -237,28 +243,52 @@ export async function analyzeImage(
 
     if (criterion.anatomicalRegion === "gill" || criterion.anatomicalRegion === "mantle_skin") {
       criterionDegradation =
-        0.4 * degradation + 0.35 * Math.max(0, 0.75 - features.gillHemeIndex) + 0.25 * features.dullYellowBrownRatio * 2;
+        0.4 * degradation +
+        0.35 * Math.max(0, 0.75 - features.gillHemeIndex) +
+        0.25 * features.dullYellowBrownRatio * 2;
     } else if (criterion.anatomicalRegion === "eye" || criterion.anatomicalRegion === "head") {
       criterionDegradation =
-        0.4 * degradation + 0.35 * Math.max(0, 0.70 - features.corneaClarityScore) + 0.25 * (1 - features.edgeSharpness);
-    } else if (criterion.anatomicalRegion === "skin" || criterion.anatomicalRegion === "shell") {
+        0.4 * degradation +
+        0.35 * Math.max(0, 0.7 - features.corneaClarityScore) +
+        0.25 * (1 - features.edgeSharpness);
+    } else if (
+      criterion.anatomicalRegion === "skin" ||
+      criterion.anatomicalRegion === "shell" ||
+      criterion.anatomicalRegion === "shell_surface"
+    ) {
       criterionDegradation =
-        0.4 * degradation + 0.35 * Math.max(0, 0.65 - features.skinGlossSheen) + 0.25 * (1 - features.colorUniformity);
+        0.4 * degradation +
+        0.35 * Math.max(0, 0.65 - features.skinGlossSheen) +
+        0.25 * (1 - features.colorUniformity);
+    } else if (criterion.anatomicalRegion === "shell_valves") {
+      criterionDegradation =
+        0.45 * degradation + 0.35 * features.darkSpotRatio * 2 + 0.2 * (1 - features.edgeSharpness);
+    } else if (criterion.anatomicalRegion === "mantle_liquid") {
+      criterionDegradation =
+        0.4 * degradation +
+        0.35 * features.dullYellowBrownRatio * 2 +
+        0.25 * (1 - features.colorUniformity);
     } else if (criterion.anatomicalRegion === "joints" || criterion.id === "melanosis_index") {
       criterionDegradation =
-        0.4 * degradation + 0.45 * features.melanosisCoverage * 1.5 + 0.15 * features.darkSpotRatio * 2;
+        0.4 * degradation +
+        0.45 * features.melanosisCoverage * 1.5 +
+        0.15 * features.darkSpotRatio * 2;
     } else if (criterion.anatomicalRegion === "flesh" || criterion.anatomicalRegion === "mantle") {
       criterionDegradation =
-        0.45 * degradation + 0.35 * (1 - features.edgeSharpness) + 0.20 * (1 - features.colorUniformity);
+        0.45 * degradation +
+        0.35 * (1 - features.edgeSharpness) +
+        0.2 * (1 - features.colorUniformity);
     }
 
     const norm = Math.max(0, Math.min(1, criterionDegradation));
     const demeritPoints = Math.round(norm * criterion.maxDemerit * 10) / 10;
+    const roundedPoints = Math.round(demeritPoints);
 
-    // Pick matching level description
+    // Match integer QIM rubric ranges using rounded demerit points so decimal values
+    // (e.g. 1.5) never fall into gaps between [0,1] and [2,3].
     const level =
       criterion.levels.find(
-        (lv) => demeritPoints >= lv.demeritMin && demeritPoints <= lv.demeritMax,
+        (lv) => roundedPoints >= lv.demeritMin && roundedPoints <= lv.demeritMax,
       ) ?? criterion.levels[criterion.levels.length - 1];
 
     let status: "optimal" | "acceptable" | "degraded" = "optimal";
@@ -281,7 +311,10 @@ export async function analyzeImage(
   });
 
   // Calculate weighted total demerit points (0..20)
-  const weightedSum = criteriaScores.reduce((sum, c) => sum + (c.demeritPoints / c.maxDemerit) * c.weight, 0);
+  const weightedSum = criteriaScores.reduce(
+    (sum, c) => sum + (c.demeritPoints / c.maxDemerit) * c.weight,
+    0,
+  );
   const totalWeight = criteriaScores.reduce((sum, c) => sum + c.weight, 0);
   let totalDemerit = (weightedSum / totalWeight) * 20;
 
@@ -311,7 +344,8 @@ export async function analyzeImage(
     biologicalCues.push({
       category: "positive",
       titleTh: "เม็ดสีและพื้นผิวเปลือกบริสุทธิ์",
-      descriptionTh: "ไม่พบรอยด่างดำ (Melanosis) หรือคราบออกซิเดชันของไขมัน สีสันตามธรรมชาติกระจายตัวสม่ำเสมอ",
+      descriptionTh:
+        "ไม่พบรอยด่างดำ (Melanosis) หรือคราบออกซิเดชันของไขมัน สีสันตามธรรมชาติกระจายตัวสม่ำเสมอ",
     });
   }
 
@@ -319,7 +353,8 @@ export async function analyzeImage(
     biologicalCues.push({
       category: "positive",
       titleTh: "โครงสร้างทางกายภาพคมชัดสมบูรณ์",
-      descriptionTh: "พื้นผิวสะท้อนแสง มีรอยต่อของเกล็ดและเส้นใยกล้ามเนื้อที่คงตัว ไม่พบการเปื่อยยุ่ย",
+      descriptionTh:
+        "พื้นผิวสะท้อนแสง มีรอยต่อของเกล็ดและเส้นใยกล้ามเนื้อที่คงตัว ไม่พบการเปื่อยยุ่ย",
     });
   }
 
@@ -343,7 +378,8 @@ export async function analyzeImage(
     biologicalCues.push({
       category: "critical",
       titleTh: "ความเสื่อมสภาพในระดับอันตรายทางชีวภาพ (Biological Spoilage)",
-      descriptionTh: "ดัชนี QIM สูงกว่าเกณฑ์ความปลอดภัย พบการย่อยสลายของเนื้อเยื่อและมีความเสี่ยงต่อสารชีวพิษ",
+      descriptionTh:
+        "ดัชนี QIM สูงกว่าเกณฑ์ความปลอดภัย พบการย่อยสลายของเนื้อเยื่อและมีความเสี่ยงต่อสารชีวพิษ",
     });
   }
 
@@ -358,29 +394,29 @@ export async function analyzeImage(
   let safetyWarning: string | undefined = undefined;
   if (grade === "D") {
     safetyWarning =
-      "🚨 แจ้งเตือนความปลอดภัยอาหาร: วัตถุดิบมีดัชนีความเสื่อมสภาพสูงเกินเกณฑ์มาตรฐานสากล (QIM > 15) เสี่ยงต่อการปนเปื้อนของแบคทีเรียและสารฮิสตามีน (Histamine) ห้ามนำมาบริโภคทุกกรณี";
+      "แจ้งเตือนความปลอดภัยอาหาร: วัตถุดิบมีดัชนีความเสื่อมสภาพสูงเกินเกณฑ์มาตรฐานสากล (QIM > 15) เสี่ยงต่อการปนเปื้อนของแบคทีเรียและสารฮิสตามีน (Histamine) ห้ามนำมาบริโภคทุกกรณี";
   } else if (grade === "C") {
     safetyWarning =
-      "⚠️ คำแนะนำพิเศษ: วัตถุดิบอยู่ในเกณฑ์ใกล้หมดอายุความสด หากต้องการบริโภคต้องล้างด้วยน้ำเกลือสะอาดและปรุงสุกผ่านความร้อนสูง (>100°C) ภายในทันที ห้ามรับประทานดิบ";
+      "คำแนะนำพิเศษ: วัตถุดิบอยู่ในเกณฑ์ใกล้หมดอายุความสด หากต้องการบริโภคต้องล้างด้วยน้ำเกลือสะอาดและปรุงสุกผ่านความร้อนสูง (>100°C) ภายในทันที ห้ามรับประทานดิบ";
   }
 
   const storageDaysRemaining =
     grade === "A"
       ? "4 – 5 วัน (บนน้ำแข็ง 0–2°C)"
       : grade === "B"
-      ? "2 – 3 วัน (บนน้ำแข็ง 0–2°C)"
-      : grade === "C"
-      ? "ควรปรุงสุกทันที (ไม่เกิน 24 ชม.)"
-      : "0 วัน (ไม่ปลอดภัยสำหรับการบริโภค)";
+        ? "2 – 3 วัน (บนน้ำแข็ง 0–2°C)"
+        : grade === "C"
+          ? "ควรปรุงสุกทันที (ไม่เกิน 24 ชม.)"
+          : "0 วัน (ไม่ปลอดภัยสำหรับการบริโภค)";
 
   const hazardRiskLevel =
     grade === "A"
       ? "ต่ำมาก (บริโภคสดได้ ปลอดภัยสูงสุด)"
       : grade === "B"
-      ? "ต่ำ (ปลอดภัยเมื่อปรุงสุกทั่วถึง)"
-      : grade === "C"
-      ? "ปานกลาง (ห้ามบริโภคดิบเด็ดขาด)"
-      : "สูงมาก (อันตราย มีสารฮิสตามีน/แบคทีเรีย)";
+        ? "ต่ำ (ปลอดภัยเมื่อปรุงสุกทั่วถึง)"
+        : grade === "C"
+          ? "ปานกลาง (ห้ามบริโภคดิบเด็ดขาด)"
+          : "สูงมาก (อันตราย มีสารฮิสตามีน/แบคทีเรีย)";
 
   const certificateId = `TAS-FS-2026-${Math.floor(100000 + Math.random() * 900000)}`;
 

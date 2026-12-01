@@ -1,8 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
 import {
-  ArrowLeft,
   Database,
   AlertTriangle,
   CheckCircle2,
@@ -15,9 +13,11 @@ import {
   FileJson,
   FileSpreadsheet,
   RotateCcw,
-  Sparkles,
+  BarChart3,
+  Table as TableIcon,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
-
 import {
   BarChart,
   Bar,
@@ -46,14 +46,16 @@ import {
   type Split,
   type ManifestRow,
 } from "@/lib/datasetManifest";
+import { Navbar, MobileBottomNav } from "@/components/layout";
 
 export const Route = createFileRoute("/dataset")({
   head: () => ({
     meta: [
-      { title: "สถานะ Dataset & Manifest · FreshScan Marine™" },
+      { title: "ฐานข้อมูลมาตรฐานและสถิติภาพอ้างอิง · FreshScan" },
       {
         name: "description",
-        content: "ภาพรวมจำนวนภาพต่อประเภทอาหารทะเล เกรด และ split พร้อมผลตรวจคุณภาพข้อมูลตามมาตรฐาน QIM",
+        content:
+          "ภาพรวมจำนวนภาพต่อประเภทอาหารทะเล เกรด และ split พร้อมผลตรวจคุณภาพข้อมูลตามมาตรฐาน QIM",
       },
     ],
   }),
@@ -66,8 +68,17 @@ const splitLabel: Record<Split, string> = {
   test: "Test (ทดสอบ)",
 };
 
+const GRADE_COLORS: Record<FreshnessGrade, string> = {
+  A: "#047857",
+  B: "#0369A1",
+  C: "#B45309",
+  D: "#B91C1C",
+};
+
 function DatasetPage() {
+  const [activeTab, setActiveTab] = useState<"overview" | "matrix" | "validation">("overview");
   const [typeFilter, setTypeFilter] = useState<SeafoodTypeId | "all">("all");
+  const [matrixPage, setMatrixPage] = useState(0);
   const [manifest, setManifest] = useState<ManifestRow[]>(MANIFEST);
   const [importedName, setImportedName] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -85,7 +96,6 @@ function DatasetPage() {
   const rows =
     typeFilter === "all" ? manifest : manifest.filter((r) => r.seafood_type_id === typeFilter);
 
-  // Aggregations
   const byTypeGrade = useMemo(() => {
     const map: Record<string, number> = {};
     rows.forEach((r) => {
@@ -104,12 +114,31 @@ function DatasetPage() {
   const typesToShow =
     typeFilter === "all" ? SEAFOOD_TYPES : SEAFOOD_TYPES.filter((t) => t.id === typeFilter);
 
+  const matrixCells = useMemo(
+    () =>
+      typesToShow.flatMap((t) =>
+        (["A", "B", "C"] as FreshnessGrade[]).map((g) => ({
+          type: t,
+          grade: g,
+        })),
+      ),
+    [typesToShow],
+  );
+
+  const matrixPageSize = 6;
+  const totalMatrixPages = Math.max(1, Math.ceil(matrixCells.length / matrixPageSize));
+  const safeMatrixPage = Math.min(matrixPage, totalMatrixPages - 1);
+  const visibleMatrixCells = matrixCells.slice(
+    safeMatrixPage * matrixPageSize,
+    safeMatrixPage * matrixPageSize + matrixPageSize,
+  );
+
   const splitData: { name: string; value: number; color: string }[] = (
     ["train", "val", "test"] as Split[]
   ).map((s, i) => ({
     name: splitLabel[s],
     value: rows.filter((r) => r.split === s).length,
-    color: ["#0284c7", "#06b6d4", "#10b981"][i],
+    color: ["#0C1E35", "#0E5A73", "#9E7E43"][i],
   }));
 
   const typeChartData = SEAFOOD_TYPES.map((t) => {
@@ -118,12 +147,11 @@ function DatasetPage() {
       (a, b) => a + b.original_target,
       0,
     );
-    return { name: t.labelTh, present, target };
+    return { name: t.labelTh.split("และ")[0], present, target };
   });
 
   const totalPresent = manifest.length;
   const totalTarget = TARGETS.reduce((a, b) => a + b.original_target, 0);
-
   const minOriginals = QUALITY_RULES.min_original_images_before_augmentation;
   const minDataset = QUALITY_RULES.target_open_dataset_images_minimum;
   const afterAug = QUALITY_RULES.target_after_augmentation_minimum;
@@ -250,7 +278,7 @@ function DatasetPage() {
       return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
     };
     const lines: string[] = [];
-    lines.push(`# FreshScan Dataset Summary`);
+    lines.push("# FreshScan Dataset Summary");
     lines.push(`# generated_at,${s.generated_at}`);
     lines.push(`# source,${s.source}`);
     lines.push("");
@@ -291,343 +319,385 @@ function DatasetPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
-      {/* Header */}
-      <header className="px-4 py-5 border-b border-sky-500/15 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-40">
-        <div className="mx-auto max-w-7xl flex items-center justify-between">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-300 hover:text-white transition"
-          >
-            <ArrowLeft className="size-4 text-cyan-400" /> กลับหน้าหลัก FreshScan
-          </Link>
-          <Link
-            to="/analyze"
-            className="text-xs text-cyan-300 hover:text-cyan-200 font-semibold bg-cyan-950/40 border border-cyan-500/30 px-3 py-1.5 rounded-xl transition"
-          >
-            ไปหน้าวิเคราะห์สด →
-          </Link>
-        </div>
-      </header>
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#F7F8FA] text-[#0C1E35]">
+      <Navbar activeRoute="/dataset" />
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 pb-24 pt-10">
-        <div className="text-center max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-sky-300">
-            <Database className="size-3.5 text-cyan-400" />
-            SCIENTIFIC DATASET & CALIBRATION MATRIX
-          </div>
-          <h1 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white font-display">
-            ฐานข้อมูลการปรับเทียบ <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300">
-              และสถิติภาพอ้างอิงจริง
-            </span>
-          </h1>
-          <p className="mt-3 text-xs sm:text-sm text-slate-400 leading-relaxed max-w-2xl mx-auto">
-            ตรวจสอบจำนวนภาพต่อประเภท เกรด และ split เทียบกับเป้าหมายมาตรฐานสากล
-            พร้อมระบบตรวจสอบความสมบูรณ์ของข้อมูลตามเกณฑ์ QIM Validation
-          </p>
-        </div>
-
-        {/* Toolbar */}
-        <div className="mt-10 rounded-2xl border border-sky-500/20 bg-slate-900/60 p-4 shadow-xl flex flex-wrap items-center gap-3">
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".csv,text/csv"
-            onChange={handleImport}
-            className="hidden"
-          />
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-slate-950 font-bold px-4 py-2 text-xs shadow-md hover:brightness-110 transition"
-          >
-            <Upload className="size-3.5" /> นำเข้า Manifest (CSV)
-          </button>
-          <button
-            onClick={exportCSV}
-            className="inline-flex items-center gap-2 rounded-xl border border-sky-500/30 bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 transition"
-          >
-            <FileSpreadsheet className="size-3.5 text-cyan-400" /> ส่งออก Summary (CSV)
-          </button>
-          <button
-            onClick={exportJSON}
-            className="inline-flex items-center gap-2 rounded-xl border border-sky-500/30 bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 transition"
-          >
-            <FileJson className="size-3.5 text-sky-400" /> ส่งออก Summary (JSON)
-          </button>
-          {importedName && (
-            <button
-              onClick={resetManifest}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-sky-500/30 px-3 py-2 text-xs text-slate-400 hover:text-white transition"
-            >
-              <RotateCcw className="size-3.5" /> คืนค่าเริ่มต้น
-            </button>
-          )}
-
-          <div className="ml-auto text-xs text-slate-400 flex items-center gap-2 font-mono">
-            <Download className="size-3.5 text-cyan-400" />
-            <span>แหล่งข้อมูล: </span>
-            <span className="text-cyan-300 font-semibold">{importedName ?? "sample_manifest.csv"}</span>
-            <span className="opacity-40">·</span>
-            <span>{manifest.length.toLocaleString()} แถว</span>
-          </div>
-
-          {importError && (
-            <div className="w-full text-xs text-red-300 bg-red-950/40 border border-red-500/30 rounded-xl px-3.5 py-2">
-              นำเข้าไม่สำเร็จ: {importError}
-            </div>
-          )}
-        </div>
-
-        {/* KPI Cards */}
-        <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            icon={<Layers className="size-5" />}
-            label="ภาพต้นฉบับใน Manifest"
-            value={totalPresent.toLocaleString()}
-            sub={`เป้าหมาย ≥ ${minOriginals.toLocaleString()} ภาพ`}
-            progress={Math.min(1, totalPresent / minOriginals)}
-          />
-          <KpiCard
-            icon={<Target className="size-5" />}
-            label="เป้ารวมก่อน Augmentation"
-            value={totalTarget.toLocaleString()}
-            sub={`Open Dataset ≥ ${minDataset.toLocaleString()}`}
-          />
-          <KpiCard
-            icon={<Database className="size-5" />}
-            label="หลัง Augmentation (คาดการณ์)"
-            value={`≥ ${afterAug.toLocaleString()}`}
-            sub="ภาพรวมหลังเพิ่มข้อมูลสังเคราะห์"
-          />
-          <KpiCard
-            icon={<ShieldCheck className="size-5" />}
-            label="ผลตรวจความสมบูรณ์"
-            value={`${errors.length} error · ${warnings.length} warn`}
-            sub={`${infos.length} info notes`}
-            tone={errors.length ? "danger" : warnings.length ? "warn" : "ok"}
-          />
-        </div>
-
-        {/* Filter Chips */}
-        <div className="mt-8 flex flex-wrap gap-2">
-          <Chip
-            active={typeFilter === "all"}
-            onClick={() => setTypeFilter("all")}
-            label="ทุกประเภทสัตว์น้ำ (All Taxa)"
-          />
-          {SEAFOOD_TYPES.map((t) => (
-            <Chip
-              key={t.id}
-              active={typeFilter === t.id}
-              onClick={() => setTypeFilter(t.id)}
-              label={t.labelTh}
-            />
-          ))}
-        </div>
-
-        {/* Charts */}
-        <div className="mt-6 grid lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 rounded-2xl border border-sky-500/20 bg-slate-900/60 p-6 shadow-xl">
-            <div className="text-xs uppercase font-mono tracking-wider text-slate-400">
-              จำนวนภาพปัจจุบัน vs เป้าหมาย
-            </div>
-            <h3 className="font-display font-bold text-lg text-white mt-1">Per Seafood Taxonomic Class</h3>
-            <div className="h-64 mt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={typeChartData} margin={{ top: 16 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(56, 189, 248, 0.1)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94a3b8" }} />
-                  <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} />
-                  <Tooltip
-                    contentStyle={{
-                      background: "#090d16",
-                      border: "1px solid rgba(56, 189, 248, 0.3)",
-                      borderRadius: 10,
-                      fontSize: 12,
-                      color: "#fff",
-                    }}
-                  />
-                  <Legend />
-                  <Bar dataKey="present" name="ปัจจุบัน" fill="#0284c7" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="target" name="เป้าหมาย" fill="#334155" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-sky-500/20 bg-slate-900/60 p-6 shadow-xl">
-            <div className="text-xs uppercase font-mono tracking-wider text-slate-400">
-              สัดส่วนการแบ่งข้อมูล
-            </div>
-            <h3 className="font-display font-bold text-lg text-white mt-1">Train / Val / Test Split</h3>
-            <div className="h-56 mt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={splitData}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={50}
-                    outerRadius={80}
-                    paddingAngle={3}
-                  >
-                    {splitData.map((d, i) => (
-                      <Cell key={i} fill={d.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      background: "#090d16",
-                      border: "1px solid rgba(56, 189, 248, 0.3)",
-                      borderRadius: 10,
-                      fontSize: 12,
-                      color: "#fff",
-                    }}
-                  />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="text-[11px] text-slate-400 text-center font-mono mt-1">
-              เป้าหมาย: Train {QUALITY_RULES.required_splits.train * 100}% / Val{" "}
-              {QUALITY_RULES.required_splits.validation * 100}% / Test{" "}
-              {QUALITY_RULES.required_splits.test * 100}%
-            </div>
-          </div>
-        </div>
-
-        {/* Detailed Matrix Table */}
-        <div className="mt-8 rounded-2xl border border-sky-500/20 bg-slate-900/60 p-6 shadow-xl overflow-x-auto">
-          <div className="mb-4">
-            <div className="text-xs uppercase font-mono tracking-wider text-slate-400">
-              เมทริกซ์การกระจายตัวของข้อมูล
-            </div>
-            <h3 className="font-display font-bold text-lg text-white mt-0.5">
-              ตาราง: ประเภท × เกรดความสด × การจัดสรรชุดข้อมูล
-            </h3>
-          </div>
-
-          <table className="w-full text-xs min-w-[700px]">
-            <thead>
-              <tr className="text-left text-slate-400 border-b border-sky-500/20">
-                <th className="py-2.5 pr-3 font-semibold">ประเภทสัตว์น้ำ</th>
-                <th className="py-2.5 pr-3 font-semibold">เกรดความสด</th>
-                <th className="py-2.5 pr-3 font-semibold text-center">Train</th>
-                <th className="py-2.5 pr-3 font-semibold text-center">Val</th>
-                <th className="py-2.5 pr-3 font-semibold text-center">Test</th>
-                <th className="py-2.5 pr-3 font-semibold text-right">ปัจจุบัน</th>
-                <th className="py-2.5 pr-3 font-semibold text-right">เป้าหมาย</th>
-                <th className="py-2.5 pl-3 font-semibold w-36">สัดส่วนความคืบหน้า</th>
-              </tr>
-            </thead>
-            <tbody>
-              {typesToShow.flatMap((t) =>
-                (["A", "B", "C"] as FreshnessGrade[]).map((g) => {
-                  const present = byTypeGrade[`${t.id}|${g}`] ?? 0;
-                  const target = targetMap[`${t.id}|${g}`] ?? 0;
-                  const tr = TARGETS.find((x) => x.seafood_type_id === t.id && x.grade === g);
-                  const ratio = target ? Math.min(1, present / target) : 0;
-                  const meta = FRESHNESS_GRADES.find((x) => x.id === g)!;
-                  return (
-                    <tr key={`${t.id}-${g}`} className="border-b border-sky-500/10 hover:bg-slate-800/40 transition">
-                      <td className="py-3 pr-3 font-medium text-slate-200">{t.labelTh}</td>
-                      <td className="py-3 pr-3">
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold"
-                          style={{ background: `${meta.colorHex}1f`, color: meta.colorHex }}
-                        >
-                          Grade {g} · {meta.labelTh}
-                        </span>
-                      </td>
-                      <td className="py-3 pr-3 text-center text-slate-400 font-mono">
-                        {tr?.train ?? "-"}
-                      </td>
-                      <td className="py-3 pr-3 text-center text-slate-400 font-mono">
-                        {tr?.val ?? "-"}
-                      </td>
-                      <td className="py-3 pr-3 text-center text-slate-400 font-mono">
-                        {tr?.test ?? "-"}
-                      </td>
-                      <td className="py-3 pr-3 text-right font-mono font-bold text-white">{present}</td>
-                      <td className="py-3 pr-3 text-right font-mono text-slate-400">{target}</td>
-                      <td className="py-3 pl-3">
-                        <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${ratio * 100}%` }}
-                            transition={{ duration: 0.8, ease: "easeOut" }}
-                            className="h-full rounded-full"
-                            style={{ background: meta.colorHex }}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                }),
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Validation & Rules */}
-        <div className="mt-8 grid lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-sky-500/20 bg-slate-900/60 p-6 shadow-xl">
-            <div className="text-xs uppercase font-mono tracking-wider text-slate-400">
-              ผลตรวจความสมบูรณ์ของ Manifest
-            </div>
-            <h3 className="font-display font-bold text-lg text-white mt-1 mb-3">
-              Quality Validation Report
-            </h3>
-            {issues.length === 0 ? (
-              <div className="flex items-center gap-2 text-emerald-400 text-sm">
-                <CheckCircle2 className="size-4" /> ข้อมูลผ่านการตรวจสอบครบทุกเกณฑ์
+      <main className="flex-1 min-h-0 overflow-hidden px-3 py-2.5 sm:px-6 sm:py-4">
+        <div className="mx-auto max-w-7xl h-full flex flex-col gap-2.5 sm:gap-3.5 min-h-0">
+          {/* Header & Toolbar */}
+          <div className="shrink-0 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9E7E43]">
+                  Scientific Dataset & Calibration Matrix
+                </div>
+                <h1 className="text-base sm:text-xl font-bold text-[#0C1E35]">
+                  ฐานข้อมูลการปรับเทียบและสถิติภาพอ้างอิง
+                </h1>
               </div>
-            ) : (
-              <ul className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
-                {issues.map((it, i) => (
-                  <li
-                    key={i}
-                    className={`flex items-start gap-2 text-xs rounded-xl p-3 border ${
-                      it.level === "error"
-                        ? "bg-red-950/40 text-red-200 border-red-500/30"
-                        : it.level === "warning"
-                          ? "bg-amber-950/40 text-amber-200 border-amber-500/30"
-                          : "bg-sky-950/40 text-sky-200 border-sky-500/30"
-                    }`}
-                  >
-                    {it.level === "error" || it.level === "warning" ? (
-                      <AlertTriangle className="size-4 mt-0.5 shrink-0 text-amber-400" />
-                    ) : (
-                      <Info className="size-4 mt-0.5 shrink-0 text-cyan-400" />
-                    )}
-                    <span>{it.message}</span>
-                  </li>
-                ))}
-              </ul>
+
+              {/* Section Tabs */}
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F7F8FA] border border-slate-200">
+                <button
+                  onClick={() => setActiveTab("overview")}
+                  className={`px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                    activeTab === "overview" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                  }`}
+                >
+                  <BarChart3 className="size-3.5" />
+                  <span>ภาพรวม</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("matrix")}
+                  className={`px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                    activeTab === "matrix" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                  }`}
+                >
+                  <TableIcon className="size-3.5" />
+                  <span>เมทริกซ์</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("validation")}
+                  className={`px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                    activeTab === "validation" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                  }`}
+                >
+                  <ShieldCheck className="size-3.5" />
+                  <span>ตรวจสอบและนำเข้า</span>
+                </button>
+              </div>
+            </div>
+
+            {importError && (
+              <div className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5">
+                นำเข้าไม่สำเร็จ: {importError}
+              </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-sky-500/20 bg-slate-900/60 p-6 shadow-xl">
-            <div className="text-xs uppercase font-mono tracking-wider text-slate-400">
-              ข้อกำหนดคุณภาพข้อมูล (Data Integrity Protocol)
+          {/* TAB 1: OVERVIEW (KPIs + Charts) */}
+          {activeTab === "overview" && (
+            <div className="flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-3.5">
+              {/* KPI Strip */}
+              <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+                <KpiCard
+                  icon={<Layers className="size-4 text-[#0E5A73]" />}
+                  label="ภาพต้นฉบับใน Manifest"
+                  value={totalPresent.toLocaleString()}
+                  sub={`เป้าหมาย ≥ ${minOriginals.toLocaleString()} ภาพ`}
+                />
+                <KpiCard
+                  icon={<Target className="size-4 text-[#9E7E43]" />}
+                  label="เป้ารวมก่อน Augmentation"
+                  value={totalTarget.toLocaleString()}
+                  sub={`Open Dataset ≥ ${minDataset.toLocaleString()}`}
+                />
+                <KpiCard
+                  icon={<Database className="size-4 text-[#0C1E35]" />}
+                  label="หลัง Augmentation"
+                  value={`≥ ${afterAug.toLocaleString()}`}
+                  sub="ชุดข้อมูลฝึกสอนคาดการณ์"
+                />
+                <KpiCard
+                  icon={<ShieldCheck className="size-4 text-emerald-700" />}
+                  label="ผลตรวจความสมบูรณ์"
+                  value={`${errors.length} ข้อผิดพลาด · ${warnings.length} คำเตือน`}
+                  sub={`${infos.length} บันทึกเพิ่มเติม`}
+                />
+              </div>
+
+              {/* Charts Grid */}
+              <div className="flex-1 min-h-0 grid lg:grid-cols-3 gap-3">
+                <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col min-h-0">
+                  <div className="text-xs font-bold text-[#0C1E35] mb-1">
+                    จำนวนภาพปัจจุบันเทียบกับเป้าหมายตามประเภทสัตว์น้ำ
+                  </div>
+                  <div className="flex-1 min-h-[140px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={typeChartData} margin={{ top: 8 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#475569" }} />
+                        <YAxis tick={{ fontSize: 11, fill: "#475569" }} />
+                        <Tooltip
+                          contentStyle={{
+                            background: "#ffffff",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 8,
+                            fontSize: 12,
+                            color: "#0C1E35",
+                          }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Bar
+                          dataKey="present"
+                          name="ปัจจุบัน"
+                          fill="#0C1E35"
+                          radius={[4, 4, 0, 0]}
+                          isAnimationActive={false}
+                        />
+                        <Bar
+                          dataKey="target"
+                          name="เป้าหมาย"
+                          fill="#CBD5E1"
+                          radius={[4, 4, 0, 0]}
+                          isAnimationActive={false}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="hidden lg:flex bg-white border border-slate-200 rounded-xl p-4 flex-col min-h-0">
+                  <div className="text-xs font-bold text-[#0C1E35] mb-1">
+                    สัดส่วนการแบ่งข้อมูล (Train / Val / Test)
+                  </div>
+                  <div className="flex-1 min-h-[140px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={splitData}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={45}
+                          outerRadius={72}
+                          paddingAngle={2}
+                          isAnimationActive={false}
+                        >
+                          {splitData.map((d, i) => (
+                            <Cell key={i} fill={d.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={{
+                            background: "#ffffff",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 8,
+                            fontSize: 12,
+                            color: "#0C1E35",
+                          }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
             </div>
-            <h3 className="font-display font-bold text-lg text-white mt-1 mb-3">
-              Standard Quality Rules
-            </h3>
-            <ul className="space-y-2.5 text-xs text-slate-300">
-              <RuleRow
-                text={`สัดส่วนชุดข้อมูล Train / Val / Test = ${QUALITY_RULES.required_splits.train} / ${QUALITY_RULES.required_splits.validation} / ${QUALITY_RULES.required_splits.test}`}
-              />
-              <RuleRow
-                text={`จำนวนภาพต้นฉบับขั้นต่ำ ${minOriginals.toLocaleString()} ภาพ ก่อนการทำ Data Augmentation`}
-              />
-              <RuleRow text={`Open Biological Dataset เป้าหมาย ≥ ${minDataset.toLocaleString()} ภาพ`} />
-              <RuleRow text="ผ่านการตรวจทานและรับรองโดยผู้เชี่ยวชาญด้านอาหารทะเลอย่างน้อย 2 ท่าน" />
-              <RuleRow text="สัตว์น้ำที่มีสัญญาณการเน่าเสียชัดเจน จะถูกจัดเป็นเกรดปฏิเสธ (Reject/Grade C) ทันที" />
-              <RuleRow text="ห้ามนำภาพสังเคราะห์ (AI-generated) มาใช้ปะปนในชุดทดสอบจริง" />
-            </ul>
-          </div>
+          )}
+
+          {/* TAB 2: MATRIX TABLE (Paginated for zero vertical scroll) */}
+          {activeTab === "matrix" && (
+            <div className="flex-1 min-h-0 flex flex-col gap-2.5">
+              <div className="shrink-0 flex flex-wrap gap-1.5">
+                <Chip
+                  active={typeFilter === "all"}
+                  onClick={() => {
+                    setTypeFilter("all");
+                    setMatrixPage(0);
+                  }}
+                  label="ทั้งหมด"
+                />
+                {SEAFOOD_TYPES.map((t) => (
+                  <Chip
+                    key={t.id}
+                    active={typeFilter === t.id}
+                    onClick={() => {
+                      setTypeFilter(t.id);
+                      setMatrixPage(0);
+                    }}
+                    label={t.labelTh.split("และ")[0]}
+                  />
+                ))}
+              </div>
+
+              <div className="flex-1 min-h-0 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col justify-between">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs min-w-[560px]">
+                    <thead>
+                      <tr className="text-left text-slate-500 border-b border-slate-200">
+                        <th className="py-2 pr-3 font-semibold">ประเภทสัตว์น้ำ</th>
+                        <th className="py-2 pr-3 font-semibold">เกรดความสด</th>
+                        <th className="py-2 pr-3 font-semibold text-center">Train/Val/Test</th>
+                        <th className="py-2 pr-3 font-semibold text-right">ปัจจุบัน</th>
+                        <th className="py-2 pr-3 font-semibold text-right">เป้าหมาย</th>
+                        <th className="py-2 pl-3 font-semibold w-28">ความคืบหน้า</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {visibleMatrixCells.map(({ type: t, grade: g }) => {
+                        const present = byTypeGrade[`${t.id}|${g}`] ?? 0;
+                        const target = targetMap[`${t.id}|${g}`] ?? 0;
+                        const tr = TARGETS.find((x) => x.seafood_type_id === t.id && x.grade === g);
+                        const ratio = target ? Math.min(1, present / target) : 0;
+                        const meta = FRESHNESS_GRADES.find((x) => x.id === g)!;
+                        return (
+                          <tr key={`${t.id}-${g}`}>
+                            <td className="py-2.5 pr-3 font-semibold text-[#0C1E35]">
+                              {t.labelTh.split("และ")[0]}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              <span
+                                className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border border-slate-200 bg-[#F7F8FA]"
+                                style={{ color: GRADE_COLORS[g] }}
+                              >
+                                เกรด {g} · {meta.labelTh.split(" (")[0]}
+                              </span>
+                            </td>
+                            <td className="py-2.5 pr-3 text-center text-slate-600 font-mono text-[11px]">
+                              {tr ? `${tr.train}/${tr.val}/${tr.test}` : "-"}
+                            </td>
+                            <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#0C1E35]">
+                              {present}
+                            </td>
+                            <td className="py-2.5 pr-3 text-right font-mono text-slate-500">
+                              {target}
+                            </td>
+                            <td className="py-2.5 pl-3">
+                              <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${ratio * 100}%`,
+                                    backgroundColor: GRADE_COLORS[g],
+                                  }}
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {totalMatrixPages > 1 && (
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                    <span className="text-slate-500 text-[11px]">
+                      หน้า {safeMatrixPage + 1} / {totalMatrixPages}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setMatrixPage((p) => Math.max(0, p - 1))}
+                        disabled={safeMatrixPage === 0}
+                        className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                      >
+                        <ChevronLeft className="size-3.5" /> ก่อนหน้า
+                      </button>
+                      <button
+                        onClick={() => setMatrixPage((p) => Math.min(totalMatrixPages - 1, p + 1))}
+                        disabled={safeMatrixPage >= totalMatrixPages - 1}
+                        className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                      >
+                        ถัดไป <ChevronRight className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: VALIDATION & IMPORT/EXPORT */}
+          {activeTab === "validation" && (
+            <div className="flex-1 min-h-0 flex flex-col gap-3">
+              {/* CSV Toolbar */}
+              <div className="shrink-0 bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleImport}
+                  className="hidden"
+                />
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C1E35] text-white font-semibold px-3 py-1.5 text-xs cursor-pointer"
+                >
+                  <Upload className="size-3.5" /> นำเข้า CSV
+                </button>
+                <button
+                  onClick={exportCSV}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0C1E35] cursor-pointer"
+                >
+                  <FileSpreadsheet className="size-3.5 text-[#0E5A73]" /> ส่งออก CSV
+                </button>
+                <button
+                  onClick={exportJSON}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0C1E35] cursor-pointer"
+                >
+                  <FileJson className="size-3.5 text-[#9E7E43]" /> ส่งออก JSON
+                </button>
+                {importedName && (
+                  <button
+                    onClick={resetManifest}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-600 cursor-pointer"
+                  >
+                    <RotateCcw className="size-3.5" /> คืนค่าเริ่มต้น
+                  </button>
+                )}
+
+                <div className="ml-auto text-[11px] text-slate-500 flex items-center gap-1.5 font-mono">
+                  <Download className="size-3.5 text-[#0E5A73]" />
+                  <span>{importedName ?? "sample_manifest.csv"}</span>
+                  <span>({manifest.length} แถว)</span>
+                </div>
+              </div>
+
+              <div className="flex-1 min-h-0 grid lg:grid-cols-2 gap-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col min-h-0">
+                  <h2 className="text-sm font-bold text-[#0C1E35] mb-2.5">
+                    รายงานตรวจสอบความสมบูรณ์ข้อมูล (Quality Validation)
+                  </h2>
+                  {issues.length === 0 ? (
+                    <div className="flex items-center gap-2 text-emerald-800 text-xs">
+                      <CheckCircle2 className="size-4" /> ข้อมูลผ่านการตรวจสอบครบทุกเกณฑ์
+                    </div>
+                  ) : (
+                    <ul className="space-y-2 overflow-hidden">
+                      {issues.slice(0, 4).map((it, i) => (
+                        <li
+                          key={i}
+                          className={`flex items-start gap-2 text-xs rounded-lg p-2.5 border ${
+                            it.level === "error"
+                              ? "bg-red-50 text-red-900 border-red-200"
+                              : it.level === "warning"
+                                ? "bg-amber-50 text-amber-900 border-amber-200"
+                                : "bg-[#F7F8FA] text-slate-700 border-slate-200"
+                          }`}
+                        >
+                          {it.level === "error" || it.level === "warning" ? (
+                            <AlertTriangle className="size-3.5 mt-0.5 shrink-0 text-amber-700" />
+                          ) : (
+                            <Info className="size-3.5 mt-0.5 shrink-0 text-[#0E5A73]" />
+                          )}
+                          <span className="line-clamp-2">{it.message}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="hidden lg:flex bg-white border border-slate-200 rounded-xl p-4 flex-col">
+                  <h2 className="text-sm font-bold text-[#0C1E35] mb-2.5">
+                    ข้อกำหนดความถูกต้องของชุดข้อมูล (Data Integrity Protocol)
+                  </h2>
+                  <ul className="space-y-2 text-xs text-slate-700">
+                    <RuleRow
+                      text={`สัดส่วนชุดข้อมูล Train / Val / Test = ${QUALITY_RULES.required_splits.train} / ${QUALITY_RULES.required_splits.validation} / ${QUALITY_RULES.required_splits.test}`}
+                    />
+                    <RuleRow
+                      text={`จำนวนภาพต้นฉบับขั้นต่ำ ${minOriginals.toLocaleString()} ภาพ ก่อนทำ Data Augmentation`}
+                    />
+                    <RuleRow
+                      text={`Open Biological Dataset เป้าหมาย ≥ ${minDataset.toLocaleString()} ภาพ`}
+                    />
+                    <RuleRow text="ผ่านการตรวจทานและรับรองตามมาตรฐาน QIM อย่างน้อย 2 ผู้ประเมิน" />
+                    <RuleRow text="ห้ามนำภาพสังเคราะห์มาปะปนในชุดทดสอบจริง (Test Split)" />
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -639,6 +709,8 @@ function DatasetPage() {
           onCancel={cancelImport}
         />
       )}
+
+      <MobileBottomNav activeRoute="/dataset" />
     </div>
   );
 }
@@ -660,58 +732,45 @@ function ImportPreviewDialog({
   const warns = previewIssues.filter((i) => i.level === "warning").length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        onClick={onCancel}
-        className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
-      />
-      <motion.div
-        initial={{ opacity: 0, y: 16, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.25, ease: "easeOut" }}
-        className="relative w-full max-w-2xl max-h-[85vh] rounded-2xl bg-slate-900 border border-sky-500/30 shadow-2xl overflow-hidden flex flex-col text-slate-100"
-      >
-        <div className="p-6 border-b border-sky-500/20">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+      <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-lg overflow-hidden text-[#0C1E35]">
+        <div className="p-5 border-b border-slate-200">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-sky-500/10 border border-sky-500/30 px-3 py-0.5 text-xs text-sky-300">
-                <Upload className="size-3.5" /> ตรวจสอบก่อนยืนยันนำเข้า
+              <div className="text-[11px] font-semibold uppercase text-[#9E7E43]">
+                ตรวจสอบก่อนยืนยันนำเข้า
               </div>
-              <h3 className="mt-2.5 font-display font-bold text-xl text-white">
-                พรีวิวข้อมูล Manifest CSV
-              </h3>
-              <p className="text-xs text-slate-400 mt-1">
-                ไฟล์: <span className="font-mono text-cyan-300">{fileName}</span>
-              </p>
+              <h3 className="mt-1 font-display font-bold text-lg">พรีวิวข้อมูล Manifest CSV</h3>
+              <p className="text-xs text-slate-500 mt-0.5 font-mono">{fileName}</p>
             </div>
             <div className="text-right">
-              <div className="text-[11px] text-slate-400">จำนวนแถวทั้งหมด</div>
-              <div className="font-mono font-bold text-2xl text-cyan-300">{total.toLocaleString()}</div>
+              <div className="text-[11px] text-slate-500">จำนวนแถว</div>
+              <div className="font-mono font-bold text-xl text-[#0C1E35]">
+                {total.toLocaleString()}
+              </div>
             </div>
           </div>
-          <div className="mt-3 text-xs text-slate-300">
-            ตรวจพบ: <span className="text-red-400 font-bold">{errs} errors</span> ·{" "}
-            <span className="text-amber-400 font-bold">{warns} warnings</span>
+          <div className="mt-3 text-xs text-slate-600">
+            ตรวจพบ: <strong className="text-red-700">{errs} errors</strong> ·{" "}
+            <strong className="text-amber-700">{warns} warnings</strong>
           </div>
         </div>
 
-        <div className="p-4 border-t border-sky-500/20 flex justify-end gap-2 bg-slate-950/50">
+        <div className="p-4 flex justify-end gap-2 bg-[#F7F8FA]">
           <button
             onClick={onCancel}
-            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+            className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 cursor-pointer"
           >
             ยกเลิก
           </button>
           <button
             onClick={onConfirm}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-cyan-500 text-slate-950 hover:brightness-110 transition"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0C1E35] text-white cursor-pointer"
           >
             ยืนยันและนำเข้าข้อมูล
           </button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -721,43 +780,24 @@ function KpiCard({
   label,
   value,
   sub,
-  progress,
-  tone = "ocean",
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   sub?: string;
-  progress?: number;
-  tone?: "ocean" | "ok" | "warn" | "danger";
 }) {
-  const toneBg = {
-    ocean: "border-sky-500/20 text-cyan-300",
-    ok: "border-emerald-500/20 text-emerald-400",
-    warn: "border-amber-500/20 text-amber-400",
-    danger: "border-red-500/20 text-red-400",
-  }[tone];
-
   return (
-    <div className={`relative rounded-2xl border ${toneBg} bg-slate-900/60 p-5 shadow-lg overflow-hidden`}>
-      <div className="flex items-center gap-3">
-        <div className="size-10 rounded-xl grid place-items-center bg-sky-500/10 border border-sky-500/20">
+    <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="flex items-center gap-2">
+        <div className="size-8 rounded-lg grid place-items-center bg-[#F7F8FA] border border-slate-200 shrink-0">
           {icon}
         </div>
-        <div className="text-xs text-slate-400">{label}</div>
+        <div className="text-[11px] text-slate-500 truncate">{label}</div>
       </div>
-      <div className="mt-3 font-display font-bold text-2xl text-white">{value}</div>
-      {sub && <div className="text-xs text-slate-400 mt-1">{sub}</div>}
-      {progress !== undefined && (
-        <div className="mt-3 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${progress * 100}%` }}
-            transition={{ duration: 1, ease: "easeOut" }}
-            className="h-full bg-gradient-to-r from-sky-500 to-cyan-400"
-          />
-        </div>
-      )}
+      <div className="mt-2 font-display font-bold text-base sm:text-xl text-[#0C1E35] tabular-nums truncate">
+        {value}
+      </div>
+      {sub && <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">{sub}</div>}
     </div>
   );
 }
@@ -766,10 +806,10 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
   return (
     <button
       onClick={onClick}
-      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+      className={`px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
         active
-          ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-lg shadow-cyan-950/40"
-          : "bg-slate-900/60 text-slate-400 border border-sky-500/15 hover:border-sky-500/40 hover:text-slate-200"
+          ? "bg-[#0C1E35] border-[#0C1E35] text-white"
+          : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
       }`}
     >
       {label}
@@ -780,7 +820,7 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
 function RuleRow({ text }: { text: string }) {
   return (
     <li className="flex items-start gap-2">
-      <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-cyan-400" />
+      <CheckCircle2 className="size-3.5 mt-0.5 shrink-0 text-[#0E5A73]" />
       <span>{text}</span>
     </li>
   );

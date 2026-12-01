@@ -1,2 +1,2 @@
-export { Navbar } from "./Navbar";
+export { Navbar, MobileBottomNav } from "./Navbar";
 export { Footer } from "./Footer";

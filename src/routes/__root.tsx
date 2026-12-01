@@ -13,19 +13,21 @@ import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 text-[#0C1E35]">
+      <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 text-center">
+        <div className="text-xs font-semibold uppercase tracking-wider text-[#9E7E43]">
+          404 Error
+        </div>
+        <h1 className="mt-2 text-2xl font-bold text-[#0C1E35]">ไม่พบหน้าที่ต้องการ</h1>
+        <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+          เส้นทางหรือหน้าที่คุณค้นหาอาจถูกย้ายหรือไม่มีอยู่ในระบบ FreshScan
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-lg bg-[#0C1E35] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#163154] transition-colors"
           >
-            Go home
+            กลับหน้าหลัก
           </Link>
         </div>
       </div>
@@ -38,13 +40,14 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 text-[#0C1E35]">
+      <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 text-center">
+        <div className="text-xs font-semibold uppercase tracking-wider text-red-700">
+          System Error
+        </div>
+        <h1 className="mt-2 text-xl font-bold text-[#0C1E35]">ไม่สามารถโหลดหน้านี้ได้</h1>
+        <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+          เกิดข้อผิดพลาดในการแสดงผล กรุณาลองโหลดใหม่อีกครั้งหรือกลับสู่หน้าหลัก
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -52,15 +55,15 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-lg bg-[#0C1E35] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163154] transition-colors cursor-pointer"
           >
-            Try again
+            ลองใหม่อีกครั้ง
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-[#0C1E35] hover:bg-slate-50 transition-colors"
           >
-            Go home
+            กลับหน้าหลัก
           </a>
         </div>
       </div>
@@ -73,23 +76,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "FreshScan AI — ระบบประเมินความสดอาหารทะเลอัจฉริยะ" },
+      { title: "FreshScan — ระบบตรวจประเมินมาตรฐานความสดอาหารทะเล" },
       {
         name: "description",
         content:
-          "FreshScan AI — ระบบประเมินความสดอาหารทะเลด้วยปัญญาประดิษฐ์ มาตรฐานการตรวจวัดระดับสากล",
+          "FreshScan — ระบบตรวจประเมินความสดอาหารทะเลด้วยคอมพิวเตอร์วิทัศน์ตามมาตรฐาน Quality Index Method (QIM) และ มกษ. 7001–7004",
       },
-      { property: "og:title", content: "FreshScan AI — ระบบประเมินความสดอาหารทะเลอัจฉริยะ" },
+      { property: "og:title", content: "FreshScan — ระบบตรวจประเมินมาตรฐานความสดอาหารทะเล" },
       {
         property: "og:description",
-        content: "ระบบประเมินและตรวจสอบความสดของอาหารทะเลด้วยปัญญาประดิษฐ์ตามเกณฑ์มาตรฐาน QIM",
+        content: "ระบบประเมินและตรวจสอบความสดของอาหารทะเลตามเกณฑ์มาตรฐานสากล QIM",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "FreshScan AI — ระบบประเมินความสดอาหารทะเลอัจฉริยะ" },
+      { name: "twitter:title", content: "FreshScan — ระบบตรวจประเมินมาตรฐานความสดอาหารทะเล" },
       {
         name: "twitter:description",
-        content: "ระบบประเมินและตรวจสอบความสดของอาหารทะเลด้วยปัญญาประดิษฐ์ตามเกณฑ์มาตรฐาน QIM",
+        content: "ระบบประเมินและตรวจสอบความสดของอาหารทะเลตามเกณฑ์มาตรฐานสากล QIM",
       },
     ],
     links: [
@@ -98,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap",
       },
     ],
   }),
@@ -106,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
-  });
+});
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -127,7 +130,6 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
   );

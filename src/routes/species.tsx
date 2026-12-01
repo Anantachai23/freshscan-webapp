@@ -1,30 +1,32 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
 import {
-  ArrowLeft,
-  ExternalLink,
-  Fish,
   ThermometerSnowflake,
   Calendar,
-  Sparkles,
   Database,
   Search,
+  CheckCircle2,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
 } from "lucide-react";
-import { useState } from "react";
 import {
   SPECIES_CATALOG,
   DATASET_SPECIFICATIONS,
   type SpeciesQualityProfile,
 } from "@/data/species_knowledge";
+import { Navbar, MobileBottomNav } from "@/components/layout";
+import { SeafoodCategoryIcon } from "@/components/FreshScanIcons";
 
 export const Route = createFileRoute("/species")({
   head: () => ({
     meta: [
-      { title: "ฐานความรู้ชีวภาพสัตว์น้ำและเกณฑ์ QIM · FreshScan Marine™" },
+      { title: "สารานุกรมสายพันธุ์สัตว์น้ำและเกณฑ์ QIM · FreshScan" },
       {
         name: "description",
         content:
-          "รวบรวมชนิดปลาและสัตว์น้ำเศรษฐกิจ 16 สายพันธุ์ พร้อมเกณฑ์ QIM Demerit จุดสังเกตความสด อุณหภูมิ Cold-Chain และแหล่งอ้างอิง Dataset สากล",
+          "รวบรวมชนิดปลาและสัตว์น้ำเศรษฐกิจ พร้อมเกณฑ์ QIM Demerit จุดสังเกตความสด และอุณหภูมิควบคุมห่วงโซ่ความเย็น",
       },
     ],
   }),
@@ -32,15 +34,25 @@ export const Route = createFileRoute("/species")({
 });
 
 const TYPE_META = {
-  fish: { label: "ปลา (Fish)", color: "bg-sky-500/10 text-sky-300 border-sky-500/30" },
-  shrimp: { label: "กุ้ง (Shrimp)", color: "bg-cyan-500/10 text-cyan-300 border-cyan-500/30" },
-  shellfish: { label: "หอย (Shellfish)", color: "bg-amber-500/10 text-amber-300 border-amber-500/30" },
-  squid: { label: "ปลาหมึก (Squid)", color: "bg-teal-500/10 text-teal-300 border-teal-500/30" },
+  fish: { label: "ปลา", fullLabel: "ปลา (Fish)" },
+  shrimp: { label: "กุ้ง", fullLabel: "กุ้ง (Shrimp)" },
+  shellfish: { label: "หอย", fullLabel: "หอย (Shellfish)" },
+  squid: { label: "หมึก", fullLabel: "ปลาหมึก (Squid)" },
 } as const;
 
 function SpeciesPage() {
+  const [sectionTab, setSectionTab] = useState<"catalog" | "references">("catalog");
   const [filter, setFilter] = useState<"all" | keyof typeof TYPE_META>("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   const filtered = SPECIES_CATALOG.filter((s: SpeciesQualityProfile) => {
     const matchesType = filter === "all" || s.category === filter;
@@ -52,188 +64,226 @@ function SpeciesPage() {
     return matchesType && matchesSearch;
   });
 
+  const pageSize = isMobile ? 1 : 6;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages - 1);
+  const visibleSpecies = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize);
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
-      {/* Header */}
-      <header className="px-4 py-5 border-b border-sky-500/15 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-40">
-        <div className="mx-auto max-w-7xl flex items-center justify-between">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-300 hover:text-white transition"
-          >
-            <ArrowLeft className="size-4 text-cyan-400" /> กลับหน้าหลัก FreshScan
-          </Link>
-          <Link
-            to="/analyze"
-            className="text-xs text-cyan-300 hover:text-cyan-200 font-semibold bg-cyan-950/40 border border-cyan-500/30 px-3 py-1.5 rounded-xl transition"
-          >
-            เริ่มการสแกนความสด →
-          </Link>
-        </div>
-      </header>
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#F7F8FA] text-[#0C1E35]">
+      <Navbar activeRoute="/species" />
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 pb-24 pt-10">
-        <div className="text-center max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-sky-300">
-            <Sparkles className="size-3.5 text-cyan-400" />
-            MARINE TAXONOMY & COLD-CHAIN HUB
-          </div>
-          <h1 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white font-display">
-            ฐานข้อมูลชนิดสัตว์น้ำและ <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300">
-              เกณฑ์ประเมินทางชีวภาพ (QIM)
-            </span>
-          </h1>
-          <p className="mt-3 text-xs sm:text-sm text-slate-400 leading-relaxed max-w-2xl mx-auto">
-            รวบรวมสายพันธุ์สัตว์น้ำเศรษฐกิจในน่านน้ำไทยและเอเชียแปซิฟิก พร้อมอุณหภูมิควบคุมห่วงโซ่ความเย็น (0–2°C)
-            จุดตรวจวัดทางกายภาพ และอายุการเก็บรักษาบนน้ำแข็ง
-          </p>
-        </div>
+      <main className="flex-1 min-h-0 overflow-hidden px-3 py-2.5 sm:px-6 sm:py-4">
+        <div className="mx-auto max-w-7xl h-full flex flex-col gap-2.5 sm:gap-3.5 min-h-0">
+          {/* Header & Controls Bar */}
+          <div className="shrink-0 bg-white border border-slate-200 rounded-xl p-2.5 sm:p-4 flex flex-col gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9E7E43]">
+                  Marine Taxonomy & Cold-Chain Reference
+                </div>
+                <h1 className="text-sm sm:text-xl font-bold text-[#0C1E35]">
+                  สารานุกรมสายพันธุ์สัตว์น้ำเศรษฐกิจ ({SPECIES_CATALOG.length} สายพันธุ์)
+                </h1>
+              </div>
 
-        {/* Filter and Search Bar */}
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-4xl mx-auto">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {(["all", "fish", "shrimp", "shellfish", "squid"] as const).map((t) => {
-              const active = filter === t;
-              const label = t === "all" ? "ทั้งหมด" : TYPE_META[t].label;
-              return (
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F7F8FA] border border-slate-200 self-start sm:self-auto">
                 <button
-                  key={t}
-                  onClick={() => setFilter(t)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                    active
-                      ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-lg shadow-cyan-950/40"
-                      : "bg-slate-900/60 text-slate-400 border border-sky-500/15 hover:border-sky-500/40 hover:text-slate-200"
+                  onClick={() => setSectionTab("catalog")}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    sectionTab === "catalog" ? "bg-[#0C1E35] text-white" : "text-slate-600"
                   }`}
                 >
-                  {label}
+                  <BookOpen className="size-3.5" />
+                  <span>ข้อมูลสายพันธุ์</span>
                 </button>
-              );
-            })}
+                <button
+                  onClick={() => setSectionTab("references")}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    sectionTab === "references" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                  }`}
+                >
+                  <Database className="size-3.5" />
+                  <span>มาตรฐานอ้างอิง</span>
+                </button>
+              </div>
+            </div>
+
+            {sectionTab === "catalog" && (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <div className="grid grid-cols-5 sm:flex items-center gap-1.5">
+                  {(["all", "fish", "shrimp", "shellfish", "squid"] as const).map((t) => {
+                    const active = filter === t;
+                    const label = t === "all" ? "ทั้งหมด" : TYPE_META[t].label;
+                    return (
+                      <button
+                        key={t}
+                        onClick={() => {
+                          setFilter(t);
+                          setPage(0);
+                        }}
+                        className={`px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-medium border cursor-pointer transition-colors text-center ${
+                          active
+                            ? "bg-[#0C1E35] border-[#0C1E35] text-white"
+                            : "bg-[#F7F8FA] border-slate-200 text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(0);
+                    }}
+                    placeholder="ค้นหาชื่อไทย อังกฤษ หรือวิทยาศาสตร์..."
+                    className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#F7F8FA] border border-slate-200 text-xs text-[#0C1E35] placeholder-slate-400 focus:outline-none focus:border-[#0C1E35]"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Search Box */}
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาชื่อไทย วิทยาศาสตร์..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900/80 border border-sky-500/20 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
-            />
-          </div>
-        </div>
-
-        {/* Species grid */}
-        <section className="mt-8 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map((s: SpeciesQualityProfile, i: number) => {
-            const meta = TYPE_META[s.category];
-            return (
-              <motion.article
-                key={s.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04 }}
-                className="rounded-2xl border border-sky-500/20 bg-slate-900/50 p-5 shadow-xl hover:border-cyan-400/40 hover:bg-slate-900/80 transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.color}`}
+          {/* Content Area */}
+          {sectionTab === "catalog" ? (
+            <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
+              {visibleSpecies.length === 0 ? (
+                <div className="flex-1 bg-white border border-slate-200 rounded-xl flex items-center justify-center text-xs text-slate-500">
+                  ไม่พบสายพันธุ์ที่ตรงกับคำค้นหา
+                </div>
+              ) : (
+                <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 md:grid-rows-2 gap-3">
+                  {visibleSpecies.map((s: SpeciesQualityProfile) => (
+                    <article
+                      key={s.id}
+                      className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col justify-between min-h-0"
                     >
-                      <Fish className="size-3" /> {meta.label}
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-mono italic">
-                      {s.scientific}
-                    </span>
-                  </div>
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold text-[#0C1E35]">
+                            <SeafoodCategoryIcon
+                              type={s.category}
+                              className="size-3 text-[#0E5A73]"
+                            />
+                            <span>{TYPE_META[s.category].fullLabel}</span>
+                          </span>
+                          <span className="text-[10px] text-slate-500 font-mono italic truncate">
+                            {s.scientific}
+                          </span>
+                        </div>
 
-                  <h3 className="mt-3 font-display font-bold text-lg text-white leading-tight">
-                    {s.nameTh}
-                  </h3>
-                  <div className="text-xs text-cyan-300 font-mono mt-0.5">{s.nameEn}</div>
+                        <h2 className="mt-2 font-display font-bold text-base text-[#0C1E35] leading-tight truncate">
+                          {s.nameTh}
+                        </h2>
+                        <div className="text-[11px] text-[#0E5A73] font-medium truncate">
+                          {s.nameEn}
+                        </div>
 
-                  <div className="mt-4 space-y-2 text-xs">
-                    <div className="flex items-start gap-2 text-slate-300">
-                      <ThermometerSnowflake className="size-3.5 mt-0.5 text-cyan-400 shrink-0" />
-                      <span>
-                        <b className="text-white">{s.optimalTempC}</b> · {s.shelfLifeIcedDays}
-                      </span>
-                    </div>
-                    <div className="flex items-start gap-2 text-slate-400">
-                      <Calendar className="size-3.5 mt-0.5 text-sky-400 shrink-0" />
-                      <span>
-                        ฤดูกาล: {s.peakSeasonTh} · {s.habitat}
-                      </span>
-                    </div>
-                  </div>
+                        <div className="mt-2.5 space-y-1 text-[11px] text-slate-600">
+                          <div className="flex items-center gap-1.5">
+                            <ThermometerSnowflake className="size-3.5 text-[#0E5A73] shrink-0" />
+                            <span className="truncate">
+                              <strong className="text-[#0C1E35]">{s.optimalTempC}</strong> ·{" "}
+                              {s.shelfLifeIcedDays}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className="size-3.5 text-[#9E7E43] shrink-0" />
+                            <span className="truncate">
+                              {s.peakSeasonTh} · {s.habitat}
+                            </span>
+                          </div>
+                        </div>
 
-                  <div className="mt-4 pt-3 border-t border-sky-500/15">
-                    <div className="text-[10px] uppercase font-mono tracking-wider text-slate-400 mb-2">
-                      จุดสังเกตตามเกณฑ์ QIM:
-                    </div>
-                    <ul className="space-y-1.5">
-                      {s.qimAnatomyGuide.slice(0, 2).map((item, idx) => (
-                        <li
-                          key={idx}
-                          className="text-[11px] text-slate-300 leading-tight"
-                        >
-                          <span className="text-cyan-300 font-medium">✓ {item.region}: </span>
-                          <span>{item.freshIndicatorTh}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                        <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1">
+                          {s.qimAnatomyGuide.slice(0, 2).map((item, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-start gap-1.5 text-[11px] text-slate-700 leading-snug"
+                            >
+                              <CheckCircle2 className="size-3 text-emerald-700 shrink-0 mt-0.5" />
+                              <span className="line-clamp-1">
+                                <strong className="text-[#0C1E35]">{item.region}:</strong>{" "}
+                                {item.freshIndicatorTh}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mt-2 pt-2 border-t border-slate-100 text-[10px] text-slate-500 truncate">
+                        การบริโภค: {s.culinaryProfileTh}
+                      </div>
+                    </article>
+                  ))}
                 </div>
+              )}
 
-                <div className="mt-4 pt-3 text-[11px] text-slate-400 border-t border-sky-500/10 italic">
-                  ลักษณะการบริโภค: {s.culinaryProfileTh}
+              {/* Pagination Bar (Keeps viewport completely scroll-free) */}
+              <div className="shrink-0 bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                <span className="text-slate-600 text-[11px]">
+                  แสดง {filtered.length === 0 ? 0 : safePage * pageSize + 1}–
+                  {Math.min(filtered.length, (safePage + 1) * pageSize)} จาก {filtered.length}{" "}
+                  สายพันธุ์
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    disabled={safePage === 0}
+                    className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                  >
+                    <ChevronLeft className="size-3.5" />
+                    <span>ก่อนหน้า</span>
+                  </button>
+                  <span className="px-2 font-mono text-[11px] text-[#0C1E35]">
+                    {safePage + 1} / {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                    disabled={safePage >= totalPages - 1}
+                    className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>ถัดไป</span>
+                    <ChevronRight className="size-3.5" />
+                  </button>
                 </div>
-              </motion.article>
-            );
-          })}
-        </section>
-
-        {/* Dataset references */}
-        <section className="mt-20">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="size-11 rounded-2xl bg-gradient-to-br from-cyan-400/20 to-sky-500/10 border border-cyan-400/30 grid place-items-center shadow-lg">
-              <Database className="size-5 text-cyan-300" />
+              </div>
             </div>
-            <div>
-              <h2 className="font-display font-bold text-2xl text-white">
-                ฐานข้อมูลงานวิจัยและมาตรฐานอ้างอิง
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                รวบรวมจากสถาบันการประมงระดับโลก มาตรฐานอาหารแห่งชาติ มกษ. และ Open Biological Datasets
-              </p>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-4">
-            {DATASET_SPECIFICATIONS.map((d, i: number) => (
-              <motion.div
-                key={d.title}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className="group rounded-2xl border border-sky-500/20 bg-slate-900/50 p-5 hover:border-cyan-400/40 hover:bg-slate-900/80 transition-all shadow-md"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="font-display font-bold text-sm text-white group-hover:text-cyan-200 transition-colors">
-                    {d.title}
+          ) : (
+            /* Standards References Tab */
+            <div className="flex-1 min-h-0 grid md:grid-cols-2 gap-3">
+              {DATASET_SPECIFICATIONS.slice(0, isMobile ? 3 : 6).map((d) => (
+                <div
+                  key={d.title}
+                  className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-display font-bold text-xs sm:text-sm text-[#0C1E35]">
+                        {d.title}
+                      </h3>
+                      <ExternalLink className="size-3.5 text-[#9E7E43] shrink-0 mt-0.5" />
+                    </div>
+                    <div className="mt-1 text-[11px] font-mono text-[#0E5A73]">{d.reference}</div>
                   </div>
-                  <ExternalLink className="size-4 text-slate-400 group-hover:text-cyan-300 shrink-0 mt-0.5" />
+                  <p className="mt-2 text-[11px] text-slate-600 leading-relaxed line-clamp-2">
+                    {d.scope}
+                  </p>
                 </div>
-                <div className="mt-1 text-xs font-mono text-cyan-300">{d.reference}</div>
-                <p className="mt-2 text-xs text-slate-400 leading-relaxed">{d.scope}</p>
-              </motion.div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          )}
+        </div>
       </main>
+
+      <MobileBottomNav activeRoute="/species" />
     </div>
   );
 }
