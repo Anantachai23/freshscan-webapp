@@ -19,6 +19,7 @@ import {
   FileText,
   ChevronLeft,
   ChevronRight,
+  ScanLine,
 } from "lucide-react";
 import {
   RadarChart,
@@ -45,6 +46,7 @@ import {
 import { prepareImageForAnalysis, formatBytes } from "@/lib/imageResize";
 import { Navbar, MobileBottomNav } from "@/components/layout";
 import { SeafoodCategoryIcon } from "@/components/FreshScanIcons";
+import { useTheme } from "@/hooks/use-theme";
 import sampleFishImg from "@/assets/fish-sample.jpg";
 
 export const Route = createFileRoute("/analyze")({
@@ -57,11 +59,10 @@ export const Route = createFileRoute("/analyze")({
   },
   head: () => ({
     meta: [
-      { title: "ห้องตรวจวิเคราะห์ความสดอาหารทะเล · FreshScan" },
+      { title: "ห้องสแกน AI · FreshScan" },
       {
         name: "description",
-        content:
-          "วิเคราะห์ความสดอาหารทะเลตามมาตรฐาน Quality Index Method (QIM) และ มกษ. 7001–7004 รองรับกล้องสดและการอัปโหลดภาพ",
+        content: "วิเคราะห์ความสดอาหารทะเลตามมาตรฐาน QIM รองรับกล้องสดและกราฟสถิติ",
       },
     ],
   }),
@@ -69,17 +70,17 @@ export const Route = createFileRoute("/analyze")({
 });
 
 const GRADE_HEX: Record<FreshnessGrade, string> = {
-  A: "#047857",
-  B: "#0369A1",
-  C: "#B45309",
-  D: "#B91C1C",
+  A: "#059669",
+  B: "#0284C7",
+  C: "#D97706",
+  D: "#DC2626",
 };
 
 const GRADE_BOX_CLASS: Record<FreshnessGrade, string> = {
-  A: "bg-emerald-50 border-emerald-200 text-emerald-900",
-  B: "bg-sky-50 border-sky-200 text-sky-900",
-  C: "bg-amber-50 border-amber-200 text-amber-900",
-  D: "bg-red-50 border-red-200 text-red-900",
+  A: "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-500/40 dark:text-emerald-200",
+  B: "bg-sky-50 border-sky-200 text-sky-900 dark:bg-sky-950/40 dark:border-sky-500/40 dark:text-sky-200",
+  C: "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-500/40 dark:text-amber-200",
+  D: "bg-red-50 border-red-200 text-red-900 dark:bg-red-950/40 dark:border-red-500/40 dark:text-red-200",
 };
 
 function AnalyzePage() {
@@ -146,7 +147,6 @@ function AnalyzePage() {
         },
         audio: false,
       });
-      // Immediately release hardware camera if user switched tabs or unmounted while awaiting permission
       if (!isMountedRef.current || !isCameraRequestedRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
@@ -161,8 +161,8 @@ function AnalyzePage() {
       }
     } catch (err: unknown) {
       if (!isMountedRef.current || !isCameraRequestedRef.current) return;
-      const msg = err instanceof Error ? err.message : "ไม่สามารถเข้าถึงกล้องได้";
-      setCameraError(msg + " — กรุณาอนุญาตการเข้าถึงกล้องในเบราว์เซอร์");
+      const msg = err instanceof Error ? err.message : "เปิดกล้องไม่สำเร็จ";
+      setCameraError(msg + " — กรุณาอนุญาตการใช้กล้อง");
       setCameraActive(false);
     }
   };
@@ -229,9 +229,8 @@ function AnalyzePage() {
         setErrorInfo({ title: err.title, message: err.message });
       } else {
         setErrorInfo({
-          title: "ไม่สามารถวิเคราะห์ภาพถ่ายได้",
-          message:
-            "กรุณาอัปโหลดภาพถ่ายอาหารทะเล (ปลา กุ้ง หมึก หอย) ที่มีความคมชัดและแสงสว่างเพียงพอ",
+          title: "ไม่สามารถวิเคราะห์ภาพได้",
+          message: "กรุณาอัปโหลดภาพ ปลา กุ้ง หมึก หรือหอย ที่คมชัด",
         });
       }
     }
@@ -269,25 +268,24 @@ function AnalyzePage() {
   const selectedType = SEAFOOD_TYPES.find((t) => t.id === type)!;
 
   return (
-    <div className="print-allow h-[100dvh] w-full overflow-hidden flex flex-col bg-[#F7F8FA] text-[#0C1E35]">
+    <div className="print-allow h-[100dvh] w-full overflow-hidden flex flex-col bg-sky-aura text-[#0B1F3A] dark:text-slate-100">
       <Navbar activeRoute="/analyze" />
 
       <main className="print-allow flex-1 min-h-0 overflow-hidden px-3 py-2.5 sm:px-6 sm:py-4">
-        <div className="mx-auto max-w-7xl h-full flex flex-col gap-2.5 sm:gap-3.5 min-h-0">
-          {/* Top Bar: Species Selector & Sample Action */}
+        <div className="animate-panel-in mx-auto max-w-7xl h-full flex flex-col gap-2.5 sm:gap-3.5 min-h-0">
+          {/* Top Bar */}
           <div className="no-print shrink-0 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs sm:text-sm font-bold text-[#0C1E35] truncate">
-                  ห้องตรวจวิเคราะห์คุณภาพอาหารทะเล (QIM & Statistical View)
-                </span>
-              </div>
+              <span className="text-xs sm:text-sm font-bold flex items-center gap-1.5 truncate">
+                <ScanLine className="size-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                <span>ห้องสแกน AI & กราฟสถิติ</span>
+              </span>
               <button
                 onClick={loadSample}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] sm:text-xs font-medium text-[#0C1E35] flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-lg border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#0B1322] hover:bg-sky-50 dark:hover:bg-[#101F36] text-[11px] sm:text-xs font-medium text-sky-700 dark:text-sky-300 flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
               >
-                <ImageIcon className="size-3.5 text-[#9E7E43]" strokeWidth={1.75} />
-                <span>ทดสอบภาพตัวอย่าง</span>
+                <ImageIcon className="size-3.5" />
+                <span>ภาพตัวอย่าง</span>
               </button>
             </div>
 
@@ -301,15 +299,17 @@ function AnalyzePage() {
                       setType(t.id);
                       if (file) handleFile(file, t.id);
                     }}
-                    className={`px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg border text-left flex items-center gap-2 cursor-pointer transition-colors ${
+                    className={`px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl border text-left flex items-center gap-2 cursor-pointer transition-all ${
                       active
-                        ? "bg-[#0C1E35] border-[#0C1E35] text-white"
-                        : "bg-white border-slate-200 hover:border-slate-400 text-[#0C1E35]"
+                        ? "bg-gradient-to-r from-sky-600 to-sky-500 border-sky-500 text-white shadow-sm shadow-sky-500/25"
+                        : "bg-white dark:bg-[#0B1322] border-sky-100 dark:border-sky-500/20 hover:border-sky-400"
                     }`}
                   >
                     <SeafoodCategoryIcon
                       type={t.id}
-                      className={`size-4 shrink-0 ${active ? "text-[#C5A568]" : "text-[#0E5A73]"}`}
+                      className={`size-4 shrink-0 ${
+                        active ? "text-white" : "text-sky-600 dark:text-sky-400"
+                      }`}
                     />
                     <div className="min-w-0">
                       <div className="text-[11px] sm:text-xs font-semibold truncate leading-tight">
@@ -317,7 +317,7 @@ function AnalyzePage() {
                       </div>
                       <div
                         className={`hidden sm:block text-[9px] truncate ${
-                          active ? "text-slate-300" : "text-slate-500"
+                          active ? "text-sky-100" : "text-slate-500 dark:text-slate-400"
                         }`}
                       >
                         {t.standardDoc.split(" &")[0]}
@@ -329,57 +329,65 @@ function AnalyzePage() {
             </div>
 
             {/* Mobile 2-Panel Switch */}
-            <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-200/70 border border-slate-200">
+            <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-xl bg-sky-100/80 dark:bg-[#0D182C] border border-sky-200 dark:border-sky-500/20">
               <button
                 onClick={() => setMobilePanel("input")}
-                className={`py-1.5 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-                  mobilePanel === "input" ? "bg-white text-[#0C1E35] shadow-xs" : "text-slate-600"
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                  mobilePanel === "input"
+                    ? "bg-white dark:bg-sky-600 text-[#0B1F3A] dark:text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400"
                 }`}
               >
                 <Camera className="size-3.5" />
-                <span>1. นำเข้าภาพถ่าย</span>
+                <span>1. นำเข้าภาพ</span>
               </button>
               <button
                 onClick={() => setMobilePanel("result")}
-                className={`py-1.5 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-                  mobilePanel === "result" ? "bg-white text-[#0C1E35] shadow-xs" : "text-slate-600"
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                  mobilePanel === "result"
+                    ? "bg-white dark:bg-sky-600 text-[#0B1F3A] dark:text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400"
                 }`}
               >
                 <BarChart3 className="size-3.5" />
-                <span>2. ผลวิเคราะห์{result ? ` (เกรด ${result.grade})` : ""}</span>
+                <span>2. ผลตรวจ{result ? ` (${result.grade})` : ""}</span>
               </button>
             </div>
           </div>
 
-          {/* Main 2-Column Workspace */}
-          <div className="flex-1 min-h-0 grid lg:grid-cols-12 gap-3 sm:gap-5">
-            {/* LEFT PANEL: Optical Input (5 Cols) */}
+          {/* 2-Column Workspace */}
+          <div className="flex-1 min-h-0 grid lg:grid-cols-12 gap-3 sm:gap-4">
+            {/* LEFT PANEL */}
             <div
-              className={`no-print lg:col-span-5 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex-col justify-between gap-2.5 min-h-0 ${
+              className={`no-print lg:col-span-5 bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-3 sm:p-4 flex-col justify-between gap-2.5 min-h-0 shadow-sm shadow-sky-900/5 ${
                 mobilePanel === "input" ? "flex" : "hidden lg:flex"
               }`}
             >
               <div className="shrink-0 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#0C1E35]">ป้อนข้อมูลภาพตัวอย่าง</span>
-                <div className="flex p-0.5 rounded-lg bg-[#F7F8FA] border border-slate-200">
+                <span className="text-xs font-bold">ภาพตัวอย่าง</span>
+                <div className="flex p-0.5 rounded-xl bg-sky-50 dark:bg-[#0D182C] border border-sky-100 dark:border-sky-500/20">
                   <button
                     onClick={() => {
                       stopCamera();
                       setInputMode("upload");
                     }}
-                    className={`px-2.5 py-1 text-[11px] rounded-md font-medium cursor-pointer ${
-                      inputMode === "upload" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                    className={`px-2.5 py-1 text-[11px] rounded-lg font-medium cursor-pointer transition-colors ${
+                      inputMode === "upload"
+                        ? "bg-sky-600 text-white"
+                        : "text-slate-600 dark:text-slate-400"
                     }`}
                   >
-                    อัปโหลดไฟล์
+                    อัปโหลด
                   </button>
                   <button
                     onClick={() => {
                       setInputMode("camera");
                       startCamera();
                     }}
-                    className={`px-2.5 py-1 text-[11px] rounded-md font-medium flex items-center gap-1 cursor-pointer ${
-                      inputMode === "camera" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                    className={`px-2.5 py-1 text-[11px] rounded-lg font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                      inputMode === "camera"
+                        ? "bg-sky-600 text-white"
+                        : "text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     <Camera className="size-3" />
@@ -388,9 +396,8 @@ function AnalyzePage() {
                 </div>
               </div>
 
-              {/* Camera or Dropzone Viewport */}
               {inputMode === "camera" ? (
-                <div className="relative flex-1 min-h-0 rounded-lg overflow-hidden bg-slate-900 border border-slate-300 flex items-center justify-center">
+                <div className="relative flex-1 min-h-0 rounded-xl overflow-hidden bg-slate-950 border border-sky-300 dark:border-sky-500/30 flex items-center justify-center">
                   <video
                     ref={videoRef}
                     playsInline
@@ -398,25 +405,25 @@ function AnalyzePage() {
                     muted
                     className="size-full object-cover"
                   />
-                  <div className="absolute inset-6 border border-white/40 rounded-lg pointer-events-none flex flex-col justify-between p-2">
-                    <div className="flex justify-between text-[10px] font-mono text-white/80">
-                      <span>QIM TARGET</span>
-                      <span>1080P</span>
+                  <div className="absolute inset-6 border border-sky-400/50 rounded-xl pointer-events-none flex flex-col justify-between p-2">
+                    <div className="flex justify-between text-[10px] font-mono text-sky-300">
+                      <span>QIM SCAN</span>
+                      <span>HD</span>
                     </div>
-                    <div className="text-center text-[10px] text-white bg-black/60 py-1 px-2 rounded">
-                      จัดตำแหน่งให้เห็น ตา เหงือก หรือลำตัวชัดเจน
+                    <div className="text-center text-[10px] text-white bg-black/60 py-1 px-2 rounded-lg">
+                      เล็งให้เห็นตา เหงือก หรือลำตัวชัดเจน
                     </div>
                   </div>
 
                   {cameraError && (
-                    <div className="absolute inset-0 bg-white p-4 flex flex-col items-center justify-center text-center">
-                      <VideoOff className="size-8 text-amber-700 mb-2" />
-                      <div className="text-xs font-semibold text-[#0C1E35]">{cameraError}</div>
+                    <div className="absolute inset-0 bg-white dark:bg-[#0B1322] p-4 flex flex-col items-center justify-center text-center">
+                      <VideoOff className="size-8 text-amber-600 mb-2" />
+                      <div className="text-xs font-semibold">{cameraError}</div>
                       <button
                         onClick={startCamera}
-                        className="mt-3 px-3 py-1.5 rounded-lg bg-[#0C1E35] text-white text-xs font-medium cursor-pointer"
+                        className="mt-3 px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-medium cursor-pointer"
                       >
-                        เปิดกล้องอีกครั้ง
+                        ลองเปิดกล้องใหม่
                       </button>
                     </div>
                   )}
@@ -425,9 +432,9 @@ function AnalyzePage() {
                     <div className="absolute bottom-3 inset-x-0 flex justify-center">
                       <button
                         onClick={capturePhoto}
-                        className="px-4 py-2 rounded-full bg-white text-[#0C1E35] border-2 border-[#0C1E35] text-xs font-bold shadow cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shadow-lg shadow-sky-500/40 cursor-pointer transition-colors"
                       >
-                        บันทึกภาพเพื่อตรวจวัด
+                        ถ่ายภาพเพื่อตรวจ
                       </button>
                     </div>
                   )}
@@ -440,24 +447,29 @@ function AnalyzePage() {
                     handleFile(e.dataTransfer.files?.[0]);
                   }}
                   onClick={() => inputRef.current?.click()}
-                  className="relative flex-1 min-h-0 rounded-lg border border-dashed border-slate-300 bg-[#F7F8FA] overflow-hidden flex items-center justify-center cursor-pointer hover:border-[#0C1E35] transition-colors"
+                  className="relative flex-1 min-h-0 rounded-xl border-2 border-dashed border-sky-200 dark:border-sky-500/30 bg-sky-50/50 dark:bg-[#070D19] overflow-hidden flex items-center justify-center cursor-pointer hover:border-sky-400 transition-colors"
                 >
                   {image ? (
-                    <img
-                      src={image}
-                      alt="Seafood sample"
-                      className="size-full object-contain bg-slate-900"
-                    />
+                    <>
+                      <img
+                        src={image}
+                        alt="Seafood sample"
+                        className="size-full object-contain bg-slate-950"
+                      />
+                      {(status === "compressing" || status === "analyzing") && (
+                        <div className="animate-scan-sweep absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-sky-400 to-transparent shadow-[0_0_16px_rgba(56,189,248,1)] pointer-events-none" />
+                      )}
+                    </>
                   ) : (
                     <div className="text-center px-4">
-                      <div className="mx-auto size-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-[#0C1E35] mb-2.5">
-                        <Upload className="size-5" strokeWidth={1.75} />
+                      <div className="mx-auto size-11 rounded-xl bg-white dark:bg-[#0D182C] border border-sky-200 dark:border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400 mb-2.5 shadow-sm">
+                        <Upload className="size-5" />
                       </div>
-                      <div className="text-xs sm:text-sm font-bold text-[#0C1E35]">
-                        ลากไฟล์ภาพมาวาง หรือคลิกเพื่อเลือกรูป
+                      <div className="text-xs sm:text-sm font-bold">
+                        ลากรูปมาวาง หรือคลิกเลือกภาพ
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-1">
-                        รองรับ JPEG, PNG และ WebP ประมวลผลภายในอุปกรณ์
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        รองรับ JPEG, PNG, WebP
                       </div>
                     </div>
                   )}
@@ -475,42 +487,39 @@ function AnalyzePage() {
                 }}
               />
 
-              {/* Action Footer */}
               <div className="shrink-0 space-y-2">
                 <div className="flex gap-2">
                   <button
                     onClick={() => inputRef.current?.click()}
-                    className="flex-1 py-2 px-3 rounded-lg bg-[#0C1E35] hover:bg-[#163154] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shadow-sky-500/20 cursor-pointer transition-all"
                   >
                     <ImageIcon className="size-3.5" />
-                    <span>เลือกรูปภาพ</span>
+                    <span>เลือกรูป</span>
                   </button>
                   {image && (
                     <button
                       onClick={reset}
-                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-[#0C1E35] flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-2 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#0D182C] hover:bg-sky-50 dark:hover:bg-[#13223D] text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <RefreshCw className="size-3.5" />
-                      <span>ล้างค่า</span>
+                      <RefreshCw className="size-3.5 text-sky-600 dark:text-sky-400" />
+                      <span>ล้าง</span>
                     </button>
                   )}
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-[#F7F8FA] border border-slate-200 text-[11px] text-slate-600 flex items-start gap-2">
-                  <Info className="size-3.5 text-[#9E7E43] shrink-0 mt-0.5" />
+                <div className="p-2.5 rounded-xl bg-sky-50/60 dark:bg-[#070D19] border border-sky-100 dark:border-sky-500/20 text-[11px] text-slate-600 dark:text-slate-300 flex items-start gap-2">
+                  <Info className="size-3.5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <span className="font-semibold text-[#0C1E35]">
+                    <span className="font-semibold">
                       จุดตรวจ ({selectedType.labelTh.split("และ")[0]}):{" "}
                     </span>
                     <span className="truncate">
                       {selectedType.qimCriteria.map((c) => c.labelTh).join(" · ")}
                     </span>
                     {resizeInfo?.wasResized && (
-                      <div className="text-[10px] font-mono text-slate-500 mt-0.5">
-                        ปรับขนาดอัตโนมัติ: {resizeInfo.originalDimensions.width}x
-                        {resizeInfo.originalDimensions.height} (
-                        {formatBytes(resizeInfo.originalSize)}) → {resizeInfo.finalDimensions.width}
-                        x{resizeInfo.finalDimensions.height} ({formatBytes(resizeInfo.finalSize)})
+                      <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                        ย่อภาพอัตโนมัติ: {formatBytes(resizeInfo.originalSize)} →{" "}
+                        {formatBytes(resizeInfo.finalSize)}
                       </div>
                     )}
                   </div>
@@ -518,49 +527,43 @@ function AnalyzePage() {
               </div>
             </div>
 
-            {/* RIGHT PANEL: Inspection Report & Statistical Charts (7 Cols) */}
+            {/* RIGHT PANEL */}
             <div
-              className={`lg:col-span-7 bg-white border border-slate-200 rounded-xl p-3 sm:p-5 flex-col justify-between min-h-0 ${
+              className={`lg:col-span-7 bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-3 sm:p-5 flex-col justify-between min-h-0 shadow-sm shadow-sky-900/5 ${
                 mobilePanel === "result" ? "flex" : "hidden lg:flex"
               }`}
             >
               {status === "idle" && (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
-                  <div className="size-12 rounded-xl bg-[#F7F8FA] border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
-                    <FileText className="size-6" strokeWidth={1.5} />
+                  <div className="size-12 rounded-2xl bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400 mb-3">
+                    <FileText className="size-6" />
                   </div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0C1E35]">
-                    พร้อมสำหรับการตรวจวิเคราะห์
-                  </h2>
-                  <p className="text-xs text-slate-500 max-w-sm mt-1 leading-relaxed">
-                    เลือกประเภทสัตว์น้ำและนำเข้าภาพถ่ายทางด้านซ้าย เพื่อคำนวณดัชนีจุดด้อย QIM
-                    พร้อมกราฟโปรไฟล์คุณภาพชีวภาพ
+                  <h2 className="text-sm sm:text-base font-bold">พร้อมวิเคราะห์ความสด</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mt-1">
+                    ใส่รูปภาพด้านซ้ายเพื่อดูเกรดคุณภาพ คะแนน QIM และกราฟสถิติ
                   </p>
                 </div>
               )}
 
               {(status === "compressing" || status === "analyzing") && (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
-                  <h3 className="text-sm sm:text-base font-bold text-[#0C1E35]">
-                    {status === "compressing"
-                      ? "กำลังปรับขนาดและเตรียมภาพถ่าย..."
-                      : "กำลังคำนวณดัชนีคุณภาพ QIM..."}
+                  <RefreshCw className="size-8 text-sky-500 animate-spin mb-3" />
+                  <h3 className="text-sm sm:text-base font-bold">
+                    {status === "compressing" ? "กำลังปรับขนาดภาพ..." : "กำลังคำนวณความสด QIM..."}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    วิเคราะห์องค์ประกอบสีและพื้นผิวตามเกณฑ์ {selectedType.labelTh}
-                  </p>
+                  <div className="mt-3 w-48 h-1.5 rounded-full bg-sky-100 dark:bg-slate-800 overflow-hidden relative">
+                    <div className="animate-shimmer absolute inset-y-0 w-1/2 rounded-full bg-gradient-to-r from-sky-400 via-sky-500 to-cyan-400" />
+                  </div>
                 </div>
               )}
 
               {status === "error" && errorInfo && (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
-                  <div className="size-12 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-center mb-3">
+                <div className="animate-panel-in flex-1 flex flex-col items-center justify-center text-center p-4">
+                  <div className="size-12 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 flex items-center justify-center mb-3">
                     <AlertTriangle className="size-6" />
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#0C1E35]">
-                    {errorInfo.title}
-                  </h3>
-                  <p className="text-xs text-slate-600 max-w-md mt-1 leading-relaxed">
+                  <h3 className="text-sm sm:text-base font-bold">{errorInfo.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mt-1">
                     {errorInfo.message}
                   </p>
                   <button
@@ -568,60 +571,62 @@ function AnalyzePage() {
                       setMobilePanel("input");
                       inputRef.current?.click();
                     }}
-                    className="mt-4 px-4 py-2 rounded-lg bg-[#0C1E35] text-white text-xs font-semibold cursor-pointer"
+                    className="mt-4 px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold cursor-pointer"
                   >
-                    เลือกภาพถ่ายใหม่
+                    เลือกรูปใหม่
                   </button>
                 </div>
               )}
 
               {status === "done" && result && (
-                <div className="flex-1 flex flex-col justify-between gap-2.5 min-h-0">
-                  {/* Top Report Tabs + Print */}
+                <div className="animate-panel-in flex-1 flex flex-col justify-between gap-2.5 min-h-0">
                   <div className="no-print shrink-0 flex items-center justify-between gap-2">
-                    <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F7F8FA] border border-slate-200 text-[11px] sm:text-xs flex-1">
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-sky-50 dark:bg-[#0D182C] border border-sky-100 dark:border-sky-500/20 text-[11px] sm:text-xs flex-1">
                       <button
                         onClick={() => setResultTab("summary")}
-                        className={`py-1.5 px-2 rounded-md font-medium flex items-center justify-center gap-1 cursor-pointer ${
-                          resultTab === "summary" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                        className={`py-1.5 px-2 rounded-lg font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                          resultTab === "summary"
+                            ? "bg-sky-600 text-white"
+                            : "text-slate-600 dark:text-slate-400"
                         }`}
                       >
                         <Award className="size-3.5" />
-                        <span>สรุปผลตรวจ</span>
+                        <span>สรุปผล</span>
                       </button>
                       <button
                         onClick={() => setResultTab("criteria")}
-                        className={`py-1.5 px-2 rounded-md font-medium flex items-center justify-center gap-1 cursor-pointer ${
-                          resultTab === "criteria" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                        className={`py-1.5 px-2 rounded-lg font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                          resultTab === "criteria"
+                            ? "bg-sky-600 text-white"
+                            : "text-slate-600 dark:text-slate-400"
                         }`}
                       >
                         <Layers className="size-3.5" />
-                        <span>เกณฑ์รายมิติ</span>
+                        <span>รายจุดตรวจ</span>
                       </button>
                       <button
                         onClick={() => setResultTab("charts")}
-                        className={`py-1.5 px-2 rounded-md font-medium flex items-center justify-center gap-1 cursor-pointer ${
-                          resultTab === "charts" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                        className={`py-1.5 px-2 rounded-lg font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                          resultTab === "charts"
+                            ? "bg-sky-600 text-white"
+                            : "text-slate-600 dark:text-slate-400"
                         }`}
                       >
                         <BarChart3 className="size-3.5" />
-                        <span>กราฟสถิติ</span>
+                        <span>กราฟ</span>
                       </button>
                     </div>
 
                     <button
                       onClick={() => window.print()}
-                      className="px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-[#0C1E35] flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="px-2.5 py-2 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#0D182C] hover:bg-sky-50 dark:hover:bg-[#13223D] text-xs font-medium flex items-center gap-1 shrink-0 cursor-pointer"
                     >
-                      <Printer className="size-3.5 text-[#9E7E43]" />
-                      <span className="hidden sm:inline">พิมพ์ใบตรวจ</span>
+                      <Printer className="size-3.5 text-sky-600 dark:text-sky-400" />
+                      <span className="hidden sm:inline">พิมพ์</span>
                     </button>
                   </div>
 
-                  {/* TAB 1: SUMMARY */}
                   {resultTab === "summary" && <AnalyzeSummaryView result={result} />}
-
-                  {/* TAB 2: CRITERIA & BIOMARKERS */}
                   {resultTab === "criteria" && (
                     <AnalyzeCriteriaView
                       result={result}
@@ -629,8 +634,6 @@ function AnalyzePage() {
                       setPage={setMobileCriteriaPage}
                     />
                   )}
-
-                  {/* TAB 3: RADAR & BAYESIAN CHARTS */}
                   {resultTab === "charts" && <AnalyzeChartsView result={result} />}
                 </div>
               )}
@@ -650,75 +653,70 @@ function AnalyzeSummaryView({ result }: { result: AnalyzeResult }) {
 
   return (
     <div className="flex-1 flex flex-col justify-between gap-2.5 min-h-0">
-      {/* Main Grade Banner */}
       <div
         className={`p-3 sm:p-4 rounded-xl border flex items-center justify-between gap-3 ${
           GRADE_BOX_CLASS[result.grade]
         }`}
       >
         <div className="min-w-0">
-          <div className="text-[10px] sm:text-xs font-mono text-slate-600 truncate">
-            {result.seafoodTypeTh} · {result.speciesGuess.commonTh}
+          <div className="text-[10px] sm:text-xs font-mono opacity-80 truncate">
+            {result.seafoodTypeTh.split("และ")[0]} · {result.speciesGuess.commonTh}
           </div>
-          <div className="text-base sm:text-2xl font-bold text-[#0C1E35] mt-0.5 truncate">
-            {result.gradeTh}
+          <div className="text-base sm:text-2xl font-bold mt-0.5 truncate">
+            {result.gradeTh.split(" (")[0]}
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-slate-700 mt-1 flex-wrap">
+          <div className="flex items-center gap-3 text-[11px] mt-1 flex-wrap opacity-90">
             <span className="flex items-center gap-1 font-medium tabular-nums">
-              <Award className="size-3.5 text-[#9E7E43]" /> จุดด้อย {result.totalDemerit}/
-              {result.maxDemerit}
+              <Award className="size-3.5" /> {result.totalDemerit}/{result.maxDemerit} แต้ม
             </span>
             <span className="flex items-center gap-1 font-medium tabular-nums">
-              <ThermometerSnowflake className="size-3.5 text-[#0E5A73]" /> ความสด{" "}
-              {result.freshnessIndex}%
+              <ThermometerSnowflake className="size-3.5" /> {result.freshnessIndex}%
             </span>
             <span className="flex items-center gap-1 font-medium tabular-nums">
-              <Clock className="size-3.5 text-emerald-700" /> ~{remainingDaysOnIce} วันบนน้ำแข็ง
+              <Clock className="size-3.5" /> ~{remainingDaysOnIce} วัน
             </span>
           </div>
         </div>
 
         <div
-          className="size-14 sm:size-16 rounded-xl text-white font-display font-bold text-2xl sm:text-3xl grid place-items-center shrink-0"
+          className="size-14 sm:size-16 rounded-xl text-white font-display font-bold text-2xl sm:text-3xl grid place-items-center shrink-0 shadow-sm"
           style={{ backgroundColor: GRADE_HEX[result.grade] }}
         >
           {result.grade}
         </div>
       </div>
 
-      {/* Recommendation Box */}
-      <div className="p-3 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs leading-relaxed">
-        <div className="font-bold text-[#0C1E35] flex items-center gap-1.5 mb-1">
-          <ShieldCheck className="size-4 text-[#0E5A73]" />
-          <span>คำแนะนำการนำไปบริโภคและการจัดเก็บ</span>
+      <div className="p-3 rounded-xl bg-sky-50/60 dark:bg-[#070D19] border border-sky-100 dark:border-sky-500/20 text-xs leading-relaxed">
+        <div className="font-bold flex items-center gap-1.5 mb-1">
+          <ShieldCheck className="size-4 text-sky-600 dark:text-sky-400" />
+          <span>คำแนะนำการใช้งาน</span>
         </div>
-        <p className="text-slate-700 line-clamp-2">{result.recommendationTh}</p>
-        <p className="text-slate-600 mt-1 truncate">
-          <strong className="text-[#0C1E35]">เมนูแนะนำ:</strong> {result.culinaryUseTh}
+        <p className="text-slate-700 dark:text-slate-300 line-clamp-2">{result.recommendationTh}</p>
+        <p className="text-slate-600 dark:text-slate-400 mt-1 truncate">
+          <strong className="text-[#0B1F3A] dark:text-white">เมนูแนะนำ:</strong>{" "}
+          {result.culinaryUseTh}
         </p>
       </div>
 
-      {/* Warning if applicable */}
       {(result.safetyWarning || lowConf) && (
-        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
-          <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-700" />
+        <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/30 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
+          <AlertTriangle className="size-4 shrink-0 mt-0.5" />
           <span className="line-clamp-2">
             {result.safetyWarning ??
-              "ความเชื่อมั่นต่ำกว่าเกณฑ์มาตรฐาน ควรถ่ายภาพใหม่ในระยะใกล้และตรวจสอบกลิ่นร่วมด้วย"}
+              "ความเชื่อมั่นต่ำ แนะนำให้ถ่ายใกล้ขึ้นในที่สว่างและเช็กกลิ่นร่วมด้วย"}
           </span>
         </div>
       )}
 
-      {/* Biological Cues */}
-      <div className="p-3 rounded-xl bg-[#F7F8FA] border border-slate-200 text-xs space-y-1.5">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          คุณลักษณะทางชีวภาพที่ตรวจพบ
+      <div className="p-3 rounded-xl bg-sky-50/60 dark:bg-[#070D19] border border-sky-100 dark:border-sky-500/20 text-xs space-y-1.5">
+        <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          จุดสังเกตที่ตรวจพบ
         </div>
         {result.biologicalCues.slice(0, 2).map((c, i) => (
-          <div key={i} className="flex items-start gap-2 text-[11px] text-slate-700">
-            <CheckCircle2 className="size-3.5 shrink-0 mt-0.5 text-[#0E5A73]" />
+          <div key={i} className="flex items-start gap-2 text-[11px]">
+            <CheckCircle2 className="size-3.5 shrink-0 mt-0.5 text-sky-600 dark:text-sky-400" />
             <span className="line-clamp-1">
-              <strong className="text-[#0C1E35]">{c.titleTh}:</strong> {c.descriptionTh}
+              <strong>{c.titleTh}:</strong> {c.descriptionTh}
             </span>
           </div>
         ))}
@@ -739,42 +737,42 @@ function AnalyzeCriteriaView({
   const totalPages = Math.ceil(result.criteriaScores.length / 3);
   return (
     <div className="flex-1 flex flex-col justify-between gap-2 min-h-0">
-      {/* Desktop full list */}
       <div className="hidden sm:grid grid-cols-1 gap-2 overflow-hidden">
         {result.criteriaScores.map((c) => {
           const demeritRatio = (c.demeritPoints / c.maxDemerit) * 100;
           return (
             <div
               key={c.id}
-              className="p-2.5 rounded-lg bg-[#F7F8FA] border border-slate-200 text-xs"
+              className="p-2.5 rounded-xl bg-sky-50/50 dark:bg-[#070D19] border border-sky-100 dark:border-sky-500/20 text-xs"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="font-semibold text-[#0C1E35]">{c.labelTh}</span>
-                <span className="font-mono text-slate-600 tabular-nums">
-                  {c.demeritPoints} / {c.maxDemerit} จุดด้อย
+                <span className="font-semibold">{c.labelTh}</span>
+                <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                  {c.demeritPoints} / {c.maxDemerit}
                 </span>
               </div>
-              <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+              <div className="h-1.5 rounded-full bg-sky-100 dark:bg-slate-800 overflow-hidden">
                 <div
                   className="h-full rounded-full"
                   style={{
                     width: `${demeritRatio}%`,
                     backgroundColor:
                       c.demeritPoints === 0
-                        ? "#047857"
+                        ? "#059669"
                         : c.demeritPoints === c.maxDemerit
-                          ? "#B91C1C"
-                          : "#0369A1",
+                          ? "#DC2626"
+                          : "#0284C7",
                   }}
                 />
               </div>
-              <div className="text-[11px] text-slate-600 mt-1 truncate">{c.noteTh}</div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 truncate">
+                {c.noteTh.split(" (")[0]}
+              </div>
             </div>
           );
         })}
       </div>
 
-      {/* Mobile paginated list */}
       <div className="sm:hidden flex-1 flex flex-col justify-between gap-2">
         <div className="space-y-2">
           {result.criteriaScores.slice(page * 3, page * 3 + 3).map((c) => {
@@ -782,45 +780,47 @@ function AnalyzeCriteriaView({
             return (
               <div
                 key={c.id}
-                className="p-2.5 rounded-lg bg-[#F7F8FA] border border-slate-200 text-xs"
+                className="p-2.5 rounded-xl bg-sky-50/50 dark:bg-[#070D19] border border-sky-100 dark:border-sky-500/20 text-xs"
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-[#0C1E35] truncate">{c.labelTh}</span>
-                  <span className="font-mono text-[11px] text-slate-600 tabular-nums">
+                  <span className="font-semibold truncate">{c.labelTh}</span>
+                  <span className="font-mono text-[11px] text-sky-600 dark:text-sky-400 tabular-nums">
                     {c.demeritPoints}/{c.maxDemerit}
                   </span>
                 </div>
-                <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-sky-100 dark:bg-slate-800 overflow-hidden">
                   <div
                     className="h-full rounded-full"
                     style={{
                       width: `${demeritRatio}%`,
-                      backgroundColor: c.demeritPoints === 0 ? "#047857" : "#0369A1",
+                      backgroundColor: c.demeritPoints === 0 ? "#059669" : "#0284C7",
                     }}
                   />
                 </div>
-                <div className="text-[10px] text-slate-600 mt-1 line-clamp-2">{c.noteTh}</div>
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-1 truncate">
+                  {c.noteTh.split(" (")[0]}
+                </div>
               </div>
             );
           })}
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-xs">
+          <div className="flex items-center justify-between pt-1 border-t border-sky-100 dark:border-sky-500/15 text-xs">
             <button
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
-              className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-500/30 disabled:opacity-40 flex items-center gap-1"
             >
               <ChevronLeft className="size-3.5" /> ก่อนหน้า
             </button>
-            <span className="text-[11px] text-slate-500">
-              หน้า {page + 1} / {totalPages}
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {page + 1} / {totalPages}
             </span>
             <button
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
-              className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-500/30 disabled:opacity-40 flex items-center gap-1"
             >
               ถัดไป <ChevronRight className="size-3.5" />
             </button>
@@ -832,13 +832,19 @@ function AnalyzeCriteriaView({
 }
 
 function AnalyzeChartsView({ result }: { result: AnalyzeResult }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const color = GRADE_HEX[result.grade];
+
+  const gridStroke = isDark ? "#1e3a5f" : "#cbd5e1";
+  const tickFill = isDark ? "#93abc7" : "#475569";
+
   const radarData = [
-    { metric: "ความสดรวม", v: result.freshnessIndex },
-    { metric: "ความเชื่อมั่น", v: Math.round(result.confidence * 100) },
-    { metric: "ความใสของตา", v: Math.max(10, 100 - result.totalDemerit * 4.5) },
-    { metric: "สีเหงือก/ผิว", v: Math.max(15, 95 - result.totalDemerit * 4) },
-    { metric: "ความปลอดภัย", v: result.grade === "A" ? 98 : result.grade === "B" ? 75 : 25 },
+    { metric: "ความสด", v: result.freshnessIndex },
+    { metric: "ความแม่น", v: Math.round(result.confidence * 100) },
+    { metric: "ความใสตา", v: Math.max(10, 100 - result.totalDemerit * 4.5) },
+    { metric: "สีเหงือก", v: Math.max(15, 95 - result.totalDemerit * 4) },
+    { metric: "ปลอดภัย", v: result.grade === "A" ? 98 : result.grade === "B" ? 75 : 25 },
   ];
 
   const probData = result.gradeProbabilities.map((p) => ({
@@ -849,51 +855,43 @@ function AnalyzeChartsView({ result }: { result: AnalyzeResult }) {
 
   return (
     <div className="flex-1 grid sm:grid-cols-2 gap-3 min-h-0">
-      <div className="rounded-xl border border-slate-200 bg-[#F7F8FA] p-3 flex flex-col min-h-0">
-        <div className="text-xs font-semibold text-[#0C1E35] mb-1">โปรไฟล์คุณภาพชีวภาพ (Radar)</div>
+      <div className="rounded-xl border border-sky-100 dark:border-sky-500/20 bg-sky-50/40 dark:bg-[#070D19] p-3 flex flex-col min-h-0">
+        <div className="text-xs font-semibold mb-1">เรดาร์โปรไฟล์คุณภาพ</div>
         <div className="flex-1 min-h-[160px]">
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={radarData}>
-              <PolarGrid stroke="#cbd5e1" />
-              <PolarAngleAxis dataKey="metric" tick={{ fontSize: 10, fill: "#334155" }} />
+              <PolarGrid stroke={gridStroke} />
+              <PolarAngleAxis dataKey="metric" tick={{ fontSize: 10, fill: tickFill }} />
               <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-              <Radar
-                dataKey="v"
-                stroke={color}
-                fill={color}
-                fillOpacity={0.25}
-                isAnimationActive={false}
-              />
+              <Radar dataKey="v" stroke={color} fill={color} fillOpacity={0.28} />
             </RadarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-[#F7F8FA] p-3 flex flex-col min-h-0">
-        <div className="text-xs font-semibold text-[#0C1E35] mb-1">
-          ความน่าจะเป็นตามเกรด (Bayesian %)
-        </div>
+      <div className="rounded-xl border border-sky-100 dark:border-sky-500/20 bg-sky-50/40 dark:bg-[#070D19] p-3 flex flex-col min-h-0">
+        <div className="text-xs font-semibold mb-1">ความน่าจะเป็นรายเกรด (%)</div>
         <div className="flex-1 min-h-[160px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={probData} layout="vertical" margin={{ left: 6, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: "#475569" }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} horizontal={false} />
+              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: tickFill }} />
               <YAxis
                 dataKey="name"
                 type="category"
-                tick={{ fontSize: 10, fill: "#0C1E35" }}
+                tick={{ fontSize: 10, fill: tickFill }}
                 width={52}
               />
               <Tooltip
                 contentStyle={{
-                  background: "#ffffff",
-                  border: "1px solid #cbd5e1",
+                  background: isDark ? "#0b1322" : "#ffffff",
+                  border: `1px solid ${isDark ? "#192d4a" : "#cbd5e1"}`,
                   borderRadius: 8,
                   fontSize: 12,
-                  color: "#0C1E35",
+                  color: isDark ? "#f1f7ff" : "#0b1f3a",
                 }}
               />
-              <Bar dataKey="score" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+              <Bar dataKey="score" radius={[0, 6, 6, 0]}>
                 {probData.map((p, i) => (
                   <Cell key={i} fill={GRADE_HEX[p.grade]} />
                 ))}

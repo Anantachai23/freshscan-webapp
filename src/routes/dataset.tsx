@@ -47,15 +47,15 @@ import {
   type ManifestRow,
 } from "@/lib/datasetManifest";
 import { Navbar, MobileBottomNav } from "@/components/layout";
+import { useTheme } from "@/hooks/use-theme";
 
 export const Route = createFileRoute("/dataset")({
   head: () => ({
     meta: [
-      { title: "ฐานข้อมูลมาตรฐานและสถิติภาพอ้างอิง · FreshScan" },
+      { title: "ฐานข้อมูล & สถิติ · FreshScan" },
       {
         name: "description",
-        content:
-          "ภาพรวมจำนวนภาพต่อประเภทอาหารทะเล เกรด และ split พร้อมผลตรวจคุณภาพข้อมูลตามมาตรฐาน QIM",
+        content: "สถิติชุดข้อมูลอ้างอิงตามประเภทสัตว์น้ำและเกณฑ์ตรวจสอบคุณภาพ",
       },
     ],
   }),
@@ -63,19 +63,24 @@ export const Route = createFileRoute("/dataset")({
 });
 
 const splitLabel: Record<Split, string> = {
-  train: "Train (ฝึกสอน)",
-  val: "Validation (ตรวจสอบ)",
-  test: "Test (ทดสอบ)",
+  train: "Train",
+  val: "Validation",
+  test: "Test",
 };
 
 const GRADE_COLORS: Record<FreshnessGrade, string> = {
-  A: "#047857",
-  B: "#0369A1",
-  C: "#B45309",
-  D: "#B91C1C",
+  A: "#059669",
+  B: "#0284C7",
+  C: "#D97706",
+  D: "#DC2626",
 };
 
 function DatasetPage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const gridStroke = isDark ? "#1e3a5f" : "#e2e8f0";
+  const tickFill = isDark ? "#93abc7" : "#475569";
+
   const [activeTab, setActiveTab] = useState<"overview" | "matrix" | "validation">("overview");
   const [typeFilter, setTypeFilter] = useState<SeafoodTypeId | "all">("all");
   const [matrixPage, setMatrixPage] = useState(0);
@@ -138,7 +143,7 @@ function DatasetPage() {
   ).map((s, i) => ({
     name: splitLabel[s],
     value: rows.filter((r) => r.split === s).length,
-    color: ["#0C1E35", "#0E5A73", "#9E7E43"][i],
+    color: ["#0284C7", "#38BDF8", "#0EA5E9"][i],
   }));
 
   const typeChartData = SEAFOOD_TYPES.map((t) => {
@@ -175,13 +180,13 @@ function DatasetPage() {
     try {
       const text = await file.text();
       const parsed = parseManifestCSV(text);
-      if (!parsed.length) throw new Error("ไม่พบข้อมูลใน CSV (ต้องมี header + อย่างน้อย 1 แถว)");
+      if (!parsed.length) throw new Error("ไม่พบข้อมูลใน CSV");
       const required = ["image_id", "split", "seafood_type_id", "grade", "freshness_score"];
       const missing = required.filter(
         (k) => !(k in parsed[0]) && !(parsed[0] as never)[k as never],
       );
       if (parsed.some((r) => !r.image_id)) missing.push("image_id (บางแถวว่าง)");
-      if (missing.length) throw new Error(`ไม่ครบคอลัมน์จำเป็น: ${missing.join(", ")}`);
+      if (missing.length) throw new Error(`ขาดคอลัมน์: ${missing.join(", ")}`);
       setPendingImport({ rows: parsed, fileName: file.name });
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "อ่านไฟล์ไม่สำเร็จ");
@@ -319,29 +324,28 @@ function DatasetPage() {
   };
 
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#F7F8FA] text-[#0C1E35]">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-sky-aura text-[#0B1F3A] dark:text-slate-100">
       <Navbar activeRoute="/dataset" />
 
       <main className="flex-1 min-h-0 overflow-hidden px-3 py-2.5 sm:px-6 sm:py-4">
-        <div className="mx-auto max-w-7xl h-full flex flex-col gap-2.5 sm:gap-3.5 min-h-0">
-          {/* Header & Toolbar */}
-          <div className="shrink-0 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col gap-2.5">
+        <div className="animate-panel-in mx-auto max-w-7xl h-full flex flex-col gap-2.5 sm:gap-3.5 min-h-0">
+          {/* Header & Tabs */}
+          <div className="shrink-0 bg-white/95 dark:bg-[#0B1322]/95 border border-sky-100 dark:border-sky-500/20 rounded-2xl p-3 sm:p-4 flex flex-col gap-2 shadow-sm shadow-sky-900/5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9E7E43]">
-                  Scientific Dataset & Calibration Matrix
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                  Dataset Calibration
                 </div>
-                <h1 className="text-base sm:text-xl font-bold text-[#0C1E35]">
-                  ฐานข้อมูลการปรับเทียบและสถิติภาพอ้างอิง
-                </h1>
+                <h1 className="text-base sm:text-xl font-bold">สถิติชุดข้อมูลและภาพอ้างอิง</h1>
               </div>
 
-              {/* Section Tabs */}
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F7F8FA] border border-slate-200">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-sky-50 dark:bg-[#0D182C] border border-sky-100 dark:border-sky-500/20">
                 <button
                   onClick={() => setActiveTab("overview")}
-                  className={`px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
-                    activeTab === "overview" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                    activeTab === "overview"
+                      ? "bg-sky-600 text-white"
+                      : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   <BarChart3 className="size-3.5" />
@@ -349,108 +353,103 @@ function DatasetPage() {
                 </button>
                 <button
                   onClick={() => setActiveTab("matrix")}
-                  className={`px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
-                    activeTab === "matrix" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                    activeTab === "matrix"
+                      ? "bg-sky-600 text-white"
+                      : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   <TableIcon className="size-3.5" />
-                  <span>เมทริกซ์</span>
+                  <span>ตาราง</span>
                 </button>
                 <button
                   onClick={() => setActiveTab("validation")}
-                  className={`px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
-                    activeTab === "validation" ? "bg-[#0C1E35] text-white" : "text-slate-600"
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 cursor-pointer ${
+                    activeTab === "validation"
+                      ? "bg-sky-600 text-white"
+                      : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   <ShieldCheck className="size-3.5" />
-                  <span>ตรวจสอบและนำเข้า</span>
+                  <span>นำเข้า/ตรวจ</span>
                 </button>
               </div>
             </div>
 
             {importError && (
-              <div className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5">
+              <div className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/30 rounded-lg px-3 py-1.5">
                 นำเข้าไม่สำเร็จ: {importError}
               </div>
             )}
           </div>
 
-          {/* TAB 1: OVERVIEW (KPIs + Charts) */}
           {activeTab === "overview" && (
             <div className="flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-3.5">
-              {/* KPI Strip */}
               <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                 <KpiCard
-                  icon={<Layers className="size-4 text-[#0E5A73]" />}
-                  label="ภาพต้นฉบับใน Manifest"
+                  icon={<Layers className="size-4 text-sky-600 dark:text-sky-400" />}
+                  label="ภาพในระบบ"
                   value={totalPresent.toLocaleString()}
-                  sub={`เป้าหมาย ≥ ${minOriginals.toLocaleString()} ภาพ`}
+                  sub={`เป้า ≥ ${minOriginals.toLocaleString()} ภาพ`}
                 />
                 <KpiCard
-                  icon={<Target className="size-4 text-[#9E7E43]" />}
-                  label="เป้ารวมก่อน Augmentation"
+                  icon={<Target className="size-4 text-sky-600 dark:text-sky-400" />}
+                  label="เป้ารวมต้นฉบับ"
                   value={totalTarget.toLocaleString()}
-                  sub={`Open Dataset ≥ ${minDataset.toLocaleString()}`}
+                  sub={`Dataset ≥ ${minDataset.toLocaleString()}`}
                 />
                 <KpiCard
-                  icon={<Database className="size-4 text-[#0C1E35]" />}
+                  icon={<Database className="size-4 text-sky-600 dark:text-sky-400" />}
                   label="หลัง Augmentation"
                   value={`≥ ${afterAug.toLocaleString()}`}
-                  sub="ชุดข้อมูลฝึกสอนคาดการณ์"
+                  sub="ชุดฝึกสอนโมเดล"
                 />
                 <KpiCard
-                  icon={<ShieldCheck className="size-4 text-emerald-700" />}
-                  label="ผลตรวจความสมบูรณ์"
-                  value={`${errors.length} ข้อผิดพลาด · ${warnings.length} คำเตือน`}
-                  sub={`${infos.length} บันทึกเพิ่มเติม`}
+                  icon={<ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />}
+                  label="สถานะข้อมูล"
+                  value={`${errors.length} ผิดพลาด · ${warnings.length} เตือน`}
+                  sub={`${infos.length} บันทึก`}
                 />
               </div>
 
-              {/* Charts Grid */}
               <div className="flex-1 min-h-0 grid lg:grid-cols-3 gap-3">
-                <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col min-h-0">
-                  <div className="text-xs font-bold text-[#0C1E35] mb-1">
-                    จำนวนภาพปัจจุบันเทียบกับเป้าหมายตามประเภทสัตว์น้ำ
-                  </div>
+                <div className="lg:col-span-2 bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-3 sm:p-4 flex flex-col min-h-0">
+                  <div className="text-xs font-bold mb-1">จำนวนภาพเทียบเป้าหมาย</div>
                   <div className="flex-1 min-h-[140px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={typeChartData} margin={{ top: 8 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#475569" }} />
-                        <YAxis tick={{ fontSize: 11, fill: "#475569" }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: tickFill }} />
+                        <YAxis tick={{ fontSize: 11, fill: tickFill }} />
                         <Tooltip
                           contentStyle={{
-                            background: "#ffffff",
-                            border: "1px solid #cbd5e1",
+                            background: isDark ? "#0b1322" : "#ffffff",
+                            border: `1px solid ${isDark ? "#192d4a" : "#cbd5e1"}`,
                             borderRadius: 8,
                             fontSize: 12,
-                            color: "#0C1E35",
+                            color: isDark ? "#f1f7ff" : "#0b1f3a",
                           }}
                         />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
                         <Bar
                           dataKey="present"
                           name="ปัจจุบัน"
-                          fill="#0C1E35"
+                          fill="#0284C7"
                           radius={[4, 4, 0, 0]}
-                          isAnimationActive={false}
                         />
                         <Bar
                           dataKey="target"
                           name="เป้าหมาย"
-                          fill="#CBD5E1"
+                          fill={isDark ? "#1e3a5f" : "#cbd5e1"}
                           radius={[4, 4, 0, 0]}
-                          isAnimationActive={false}
                         />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
 
-                <div className="hidden lg:flex bg-white border border-slate-200 rounded-xl p-4 flex-col min-h-0">
-                  <div className="text-xs font-bold text-[#0C1E35] mb-1">
-                    สัดส่วนการแบ่งข้อมูล (Train / Val / Test)
-                  </div>
+                <div className="hidden lg:flex bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-4 flex-col min-h-0">
+                  <div className="text-xs font-bold mb-1">สัดส่วนชุดข้อมูล (Split)</div>
                   <div className="flex-1 min-h-[140px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -461,7 +460,6 @@ function DatasetPage() {
                           innerRadius={45}
                           outerRadius={72}
                           paddingAngle={2}
-                          isAnimationActive={false}
                         >
                           {splitData.map((d, i) => (
                             <Cell key={i} fill={d.color} />
@@ -469,11 +467,11 @@ function DatasetPage() {
                         </Pie>
                         <Tooltip
                           contentStyle={{
-                            background: "#ffffff",
-                            border: "1px solid #cbd5e1",
+                            background: isDark ? "#0b1322" : "#ffffff",
+                            border: `1px solid ${isDark ? "#192d4a" : "#cbd5e1"}`,
                             borderRadius: 8,
                             fontSize: 12,
-                            color: "#0C1E35",
+                            color: isDark ? "#f1f7ff" : "#0b1f3a",
                           }}
                         />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -485,7 +483,6 @@ function DatasetPage() {
             </div>
           )}
 
-          {/* TAB 2: MATRIX TABLE (Paginated for zero vertical scroll) */}
           {activeTab === "matrix" && (
             <div className="flex-1 min-h-0 flex flex-col gap-2.5">
               <div className="shrink-0 flex flex-wrap gap-1.5">
@@ -510,20 +507,20 @@ function DatasetPage() {
                 ))}
               </div>
 
-              <div className="flex-1 min-h-0 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col justify-between">
+              <div className="flex-1 min-h-0 bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-3 sm:p-4 flex flex-col justify-between">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs min-w-[560px]">
+                  <table className="w-full text-xs min-w-[540px]">
                     <thead>
-                      <tr className="text-left text-slate-500 border-b border-slate-200">
-                        <th className="py-2 pr-3 font-semibold">ประเภทสัตว์น้ำ</th>
-                        <th className="py-2 pr-3 font-semibold">เกรดความสด</th>
-                        <th className="py-2 pr-3 font-semibold text-center">Train/Val/Test</th>
+                      <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-sky-100 dark:border-sky-500/20">
+                        <th className="py-2 pr-3 font-semibold">ประเภท</th>
+                        <th className="py-2 pr-3 font-semibold">เกรด</th>
+                        <th className="py-2 pr-3 font-semibold text-center">Split</th>
                         <th className="py-2 pr-3 font-semibold text-right">ปัจจุบัน</th>
-                        <th className="py-2 pr-3 font-semibold text-right">เป้าหมาย</th>
-                        <th className="py-2 pl-3 font-semibold w-28">ความคืบหน้า</th>
+                        <th className="py-2 pr-3 font-semibold text-right">เป้า</th>
+                        <th className="py-2 pl-3 font-semibold w-28">สัดส่วน</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-sky-100 dark:divide-sky-500/15">
                       {visibleMatrixCells.map(({ type: t, grade: g }) => {
                         const present = byTypeGrade[`${t.id}|${g}`] ?? 0;
                         const target = targetMap[`${t.id}|${g}`] ?? 0;
@@ -532,28 +529,28 @@ function DatasetPage() {
                         const meta = FRESHNESS_GRADES.find((x) => x.id === g)!;
                         return (
                           <tr key={`${t.id}-${g}`}>
-                            <td className="py-2.5 pr-3 font-semibold text-[#0C1E35]">
+                            <td className="py-2.5 pr-3 font-semibold">
                               {t.labelTh.split("และ")[0]}
                             </td>
                             <td className="py-2.5 pr-3">
                               <span
-                                className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border border-slate-200 bg-[#F7F8FA]"
+                                className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border border-sky-100 dark:border-sky-500/20 bg-sky-50/40 dark:bg-[#070D19]"
                                 style={{ color: GRADE_COLORS[g] }}
                               >
-                                เกรด {g} · {meta.labelTh.split(" (")[0]}
+                                {g} · {meta.labelTh.split(" (")[0]}
                               </span>
                             </td>
-                            <td className="py-2.5 pr-3 text-center text-slate-600 font-mono text-[11px]">
+                            <td className="py-2.5 pr-3 text-center text-slate-500 dark:text-slate-400 font-mono text-[11px]">
                               {tr ? `${tr.train}/${tr.val}/${tr.test}` : "-"}
                             </td>
-                            <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#0C1E35]">
+                            <td className="py-2.5 pr-3 text-right font-mono font-bold">
                               {present}
                             </td>
-                            <td className="py-2.5 pr-3 text-right font-mono text-slate-500">
+                            <td className="py-2.5 pr-3 text-right font-mono text-slate-500 dark:text-slate-400">
                               {target}
                             </td>
                             <td className="py-2.5 pl-3">
-                              <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                              <div className="h-1.5 rounded-full bg-sky-100 dark:bg-slate-800 overflow-hidden">
                                 <div
                                   className="h-full rounded-full"
                                   style={{
@@ -571,22 +568,22 @@ function DatasetPage() {
                 </div>
 
                 {totalMatrixPages > 1 && (
-                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
-                    <span className="text-slate-500 text-[11px]">
-                      หน้า {safeMatrixPage + 1} / {totalMatrixPages}
+                  <div className="pt-2 border-t border-sky-100 dark:border-sky-500/15 flex items-center justify-between text-xs">
+                    <span className="text-slate-500 dark:text-slate-400 text-[11px]">
+                      {safeMatrixPage + 1} / {totalMatrixPages}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => setMatrixPage((p) => Math.max(0, p - 1))}
                         disabled={safeMatrixPage === 0}
-                        className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-500/30 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
                       >
                         <ChevronLeft className="size-3.5" /> ก่อนหน้า
                       </button>
                       <button
                         onClick={() => setMatrixPage((p) => Math.min(totalMatrixPages - 1, p + 1))}
                         disabled={safeMatrixPage >= totalMatrixPages - 1}
-                        className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-500/30 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
                       >
                         ถัดไป <ChevronRight className="size-3.5" />
                       </button>
@@ -597,11 +594,9 @@ function DatasetPage() {
             </div>
           )}
 
-          {/* TAB 3: VALIDATION & IMPORT/EXPORT */}
           {activeTab === "validation" && (
             <div className="flex-1 min-h-0 flex flex-col gap-3">
-              {/* CSV Toolbar */}
-              <div className="shrink-0 bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2">
+              <div className="shrink-0 bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-3 flex flex-wrap items-center gap-2">
                 <input
                   ref={fileRef}
                   type="file"
@@ -611,64 +606,62 @@ function DatasetPage() {
                 />
                 <button
                   onClick={() => fileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C1E35] text-white font-semibold px-3 py-1.5 text-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 text-white font-semibold px-3 py-1.5 text-xs cursor-pointer"
                 >
                   <Upload className="size-3.5" /> นำเข้า CSV
                 </button>
                 <button
                   onClick={exportCSV}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0C1E35] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#0D182C] px-3 py-1.5 text-xs font-medium cursor-pointer"
                 >
-                  <FileSpreadsheet className="size-3.5 text-[#0E5A73]" /> ส่งออก CSV
+                  <FileSpreadsheet className="size-3.5 text-sky-600 dark:text-sky-400" /> ส่งออก CSV
                 </button>
                 <button
                   onClick={exportJSON}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0C1E35] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#0D182C] px-3 py-1.5 text-xs font-medium cursor-pointer"
                 >
-                  <FileJson className="size-3.5 text-[#9E7E43]" /> ส่งออก JSON
+                  <FileJson className="size-3.5 text-sky-600 dark:text-sky-400" /> ส่งออก JSON
                 </button>
                 {importedName && (
                   <button
                     onClick={resetManifest}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-600 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-sky-200 dark:border-sky-500/30 px-2.5 py-1.5 text-xs cursor-pointer"
                   >
-                    <RotateCcw className="size-3.5" /> คืนค่าเริ่มต้น
+                    <RotateCcw className="size-3.5" /> รีเซ็ต
                   </button>
                 )}
 
-                <div className="ml-auto text-[11px] text-slate-500 flex items-center gap-1.5 font-mono">
-                  <Download className="size-3.5 text-[#0E5A73]" />
+                <div className="ml-auto text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-mono">
+                  <Download className="size-3.5 text-sky-500" />
                   <span>{importedName ?? "sample_manifest.csv"}</span>
-                  <span>({manifest.length} แถว)</span>
+                  <span>({manifest.length})</span>
                 </div>
               </div>
 
               <div className="flex-1 min-h-0 grid lg:grid-cols-2 gap-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col min-h-0">
-                  <h2 className="text-sm font-bold text-[#0C1E35] mb-2.5">
-                    รายงานตรวจสอบความสมบูรณ์ข้อมูล (Quality Validation)
-                  </h2>
+                <div className="bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-4 flex flex-col min-h-0">
+                  <h2 className="text-sm font-bold mb-2.5">ผลตรวจคุณภาพข้อมูล</h2>
                   {issues.length === 0 ? (
-                    <div className="flex items-center gap-2 text-emerald-800 text-xs">
-                      <CheckCircle2 className="size-4" /> ข้อมูลผ่านการตรวจสอบครบทุกเกณฑ์
+                    <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs">
+                      <CheckCircle2 className="size-4" /> ผ่านเกณฑ์ครบถ้วน
                     </div>
                   ) : (
                     <ul className="space-y-2 overflow-hidden">
                       {issues.slice(0, 4).map((it, i) => (
                         <li
                           key={i}
-                          className={`flex items-start gap-2 text-xs rounded-lg p-2.5 border ${
+                          className={`flex items-start gap-2 text-xs rounded-xl p-2.5 border ${
                             it.level === "error"
-                              ? "bg-red-50 text-red-900 border-red-200"
+                              ? "bg-red-50 text-red-900 border-red-200 dark:bg-red-950/40 dark:text-red-200 dark:border-red-500/30"
                               : it.level === "warning"
-                                ? "bg-amber-50 text-amber-900 border-amber-200"
-                                : "bg-[#F7F8FA] text-slate-700 border-slate-200"
+                                ? "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-500/30"
+                                : "bg-sky-50/50 text-slate-700 border-sky-100 dark:bg-[#070D19] dark:text-slate-300 dark:border-sky-500/20"
                           }`}
                         >
                           {it.level === "error" || it.level === "warning" ? (
-                            <AlertTriangle className="size-3.5 mt-0.5 shrink-0 text-amber-700" />
+                            <AlertTriangle className="size-3.5 mt-0.5 shrink-0" />
                           ) : (
-                            <Info className="size-3.5 mt-0.5 shrink-0 text-[#0E5A73]" />
+                            <Info className="size-3.5 mt-0.5 shrink-0 text-sky-500" />
                           )}
                           <span className="line-clamp-2">{it.message}</span>
                         </li>
@@ -677,22 +670,16 @@ function DatasetPage() {
                   )}
                 </div>
 
-                <div className="hidden lg:flex bg-white border border-slate-200 rounded-xl p-4 flex-col">
-                  <h2 className="text-sm font-bold text-[#0C1E35] mb-2.5">
-                    ข้อกำหนดความถูกต้องของชุดข้อมูล (Data Integrity Protocol)
-                  </h2>
-                  <ul className="space-y-2 text-xs text-slate-700">
+                <div className="hidden lg:flex bg-white dark:bg-[#0B1322] border border-sky-100 dark:border-sky-500/20 rounded-2xl p-4 flex-col">
+                  <h2 className="text-sm font-bold mb-2.5">เกณฑ์ความถูกต้องข้อมูล</h2>
+                  <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
                     <RuleRow
-                      text={`สัดส่วนชุดข้อมูล Train / Val / Test = ${QUALITY_RULES.required_splits.train} / ${QUALITY_RULES.required_splits.validation} / ${QUALITY_RULES.required_splits.test}`}
+                      text={`สัดส่วน Train/Val/Test = ${QUALITY_RULES.required_splits.train}/${QUALITY_RULES.required_splits.validation}/${QUALITY_RULES.required_splits.test}`}
                     />
-                    <RuleRow
-                      text={`จำนวนภาพต้นฉบับขั้นต่ำ ${minOriginals.toLocaleString()} ภาพ ก่อนทำ Data Augmentation`}
-                    />
-                    <RuleRow
-                      text={`Open Biological Dataset เป้าหมาย ≥ ${minDataset.toLocaleString()} ภาพ`}
-                    />
-                    <RuleRow text="ผ่านการตรวจทานและรับรองตามมาตรฐาน QIM อย่างน้อย 2 ผู้ประเมิน" />
-                    <RuleRow text="ห้ามนำภาพสังเคราะห์มาปะปนในชุดทดสอบจริง (Test Split)" />
+                    <RuleRow text={`ภาพต้นฉบับขั้นต่ำ ${minOriginals.toLocaleString()} ภาพ`} />
+                    <RuleRow text={`Open Dataset เป้าหมาย ≥ ${minDataset.toLocaleString()} ภาพ`} />
+                    <RuleRow text="ตรวจทานตามมาตรฐาน QIM อย่างน้อย 2 ผู้ประเมิน" />
+                    <RuleRow text="แยกภาพทดสอบจริงออกจากภาพสังเคราะห์ชัดเจน" />
                   </ul>
                 </div>
               </div>
@@ -732,42 +719,44 @@ function ImportPreviewDialog({
   const warns = previewIssues.filter((i) => i.level === "warning").length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
-      <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-lg overflow-hidden text-[#0C1E35]">
-        <div className="p-5 border-b border-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+      <div className="animate-panel-in w-full max-w-lg rounded-2xl bg-white dark:bg-[#0B1322] border border-sky-200 dark:border-sky-500/30 shadow-xl overflow-hidden">
+        <div className="p-5 border-b border-sky-100 dark:border-sky-500/20">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-[11px] font-semibold uppercase text-[#9E7E43]">
-                ตรวจสอบก่อนยืนยันนำเข้า
+              <div className="text-[11px] font-semibold uppercase text-sky-600 dark:text-sky-400">
+                ยืนยันการนำเข้า
               </div>
-              <h3 className="mt-1 font-display font-bold text-lg">พรีวิวข้อมูล Manifest CSV</h3>
-              <p className="text-xs text-slate-500 mt-0.5 font-mono">{fileName}</p>
+              <h3 className="mt-1 font-display font-bold text-lg">ข้อมูล Manifest CSV</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
+                {fileName}
+              </p>
             </div>
             <div className="text-right">
-              <div className="text-[11px] text-slate-500">จำนวนแถว</div>
-              <div className="font-mono font-bold text-xl text-[#0C1E35]">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">จำนวนแถว</div>
+              <div className="font-mono font-bold text-xl text-sky-600 dark:text-sky-400">
                 {total.toLocaleString()}
               </div>
             </div>
           </div>
-          <div className="mt-3 text-xs text-slate-600">
-            ตรวจพบ: <strong className="text-red-700">{errs} errors</strong> ·{" "}
-            <strong className="text-amber-700">{warns} warnings</strong>
+          <div className="mt-3 text-xs text-slate-600 dark:text-slate-300">
+            ตรวจพบ: <strong className="text-red-600 dark:text-red-400">{errs} errors</strong> ·{" "}
+            <strong className="text-amber-600 dark:text-amber-400">{warns} warnings</strong>
           </div>
         </div>
 
-        <div className="p-4 flex justify-end gap-2 bg-[#F7F8FA]">
+        <div className="p-4 flex justify-end gap-2 bg-sky-50/50 dark:bg-[#070D19]">
           <button
             onClick={onCancel}
-            className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#0D182C] text-xs font-medium cursor-pointer"
           >
             ยกเลิก
           </button>
           <button
             onClick={onConfirm}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0C1E35] text-white cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer"
           >
-            ยืนยันและนำเข้าข้อมูล
+            ยืนยันนำเข้า
           </button>
         </div>
       </div>
@@ -787,17 +776,21 @@ function KpiCard({
   sub?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+    <div className="card-sky-hover rounded-2xl border border-sky-100 dark:border-sky-500/20 bg-white dark:bg-[#0B1322] p-3 sm:p-4">
       <div className="flex items-center gap-2">
-        <div className="size-8 rounded-lg grid place-items-center bg-[#F7F8FA] border border-slate-200 shrink-0">
+        <div className="size-8 rounded-xl grid place-items-center bg-sky-50 dark:bg-sky-500/15 border border-sky-100 dark:border-sky-500/25 shrink-0">
           {icon}
         </div>
-        <div className="text-[11px] text-slate-500 truncate">{label}</div>
+        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{label}</div>
       </div>
-      <div className="mt-2 font-display font-bold text-base sm:text-xl text-[#0C1E35] tabular-nums truncate">
+      <div className="mt-2 font-display font-bold text-base sm:text-xl tabular-nums truncate">
         {value}
       </div>
-      {sub && <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">{sub}</div>}
+      {sub && (
+        <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
+          {sub}
+        </div>
+      )}
     </div>
   );
 }
@@ -806,10 +799,10 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
   return (
     <button
       onClick={onClick}
-      className={`px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+      className={`px-3 py-1 rounded-xl text-xs font-medium border cursor-pointer transition-all ${
         active
-          ? "bg-[#0C1E35] border-[#0C1E35] text-white"
-          : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
+          ? "bg-sky-600 border-sky-500 text-white"
+          : "bg-white dark:bg-[#0B1322] border-sky-100 dark:border-sky-500/20 text-slate-600 dark:text-slate-300 hover:border-sky-400"
       }`}
     >
       {label}
@@ -820,7 +813,7 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
 function RuleRow({ text }: { text: string }) {
   return (
     <li className="flex items-start gap-2">
-      <CheckCircle2 className="size-3.5 mt-0.5 shrink-0 text-[#0E5A73]" />
+      <CheckCircle2 className="size-3.5 mt-0.5 shrink-0 text-sky-600 dark:text-sky-400" />
       <span>{text}</span>
     </li>
   );

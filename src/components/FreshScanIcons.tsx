@@ -8,36 +8,43 @@ interface IconProps {
 }
 
 /**
- * Official static FreshScan seal mark (no animation, classic maritime symmetry)
+ * Sky-Blue FreshScan emblem with subtle precision glow
  */
 export function FreshScanSeal({ className = "size-9" }: { className?: string }) {
   return (
     <div
-      className={`rounded-lg bg-[#0C1E35] border border-[#9E7E43]/60 flex items-center justify-center shrink-0 ${className}`}
+      className={`rounded-xl bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700 dark:from-sky-400 dark:via-sky-600 dark:to-slate-900 p-[1px] shadow-md shadow-sky-500/20 flex items-center justify-center shrink-0 ${className}`}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 36 36" fill="none" className="w-[70%] h-[70%]">
-        <circle cx="18" cy="18" r="14" stroke="#C5A568" strokeWidth="1.25" />
-        <path
-          d="M8.5 18.5C11.5 13 17.5 12 22 15C25 17 27.5 15.5 29 14C27.8 19.5 24 23 18.5 23.5C13.5 23.8 10.2 21.2 8.5 18.5Z"
-          stroke="#FFFFFF"
-          strokeWidth="1.4"
-          strokeLinejoin="round"
-        />
-        <circle cx="24" cy="17.2" r="1.1" fill="#C5A568" />
-        <path
-          d="M12.5 21.5C15.5 24.5 20.5 24.5 24.5 22"
-          stroke="#C5A568"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-        />
-      </svg>
+      <div className="size-full rounded-[11px] bg-white dark:bg-[#08101E] flex items-center justify-center">
+        <svg viewBox="0 0 36 36" fill="none" className="w-[72%] h-[72%]">
+          <circle
+            cx="18"
+            cy="18"
+            r="14"
+            className="stroke-sky-400 dark:stroke-sky-400/70"
+            strokeWidth="1.25"
+            strokeDasharray="4 2"
+          />
+          <path
+            d="M8.5 18.5C11.5 13 17.5 12 22 15C25 17 27.5 15.5 29 14C27.8 19.5 24 23 18.5 23.5C13.5 23.8 10.2 21.2 8.5 18.5Z"
+            className="fill-sky-600 dark:fill-sky-400"
+          />
+          <circle cx="24" cy="17.2" r="1.3" className="fill-white dark:fill-[#050A14]" />
+          <path
+            d="M12.5 21.5C15.5 24.5 20.5 24.5 24.5 22"
+            className="stroke-sky-500 dark:stroke-sky-300"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+          />
+        </svg>
+      </div>
     </div>
   );
 }
 
 /**
- * Formal minimalist vector icon for Shrimp (Penaeidae)
+ * Minimalist vector icon for Shrimp (Penaeidae)
  */
 export function ShrimpIcon({ className = "size-4", strokeWidth = 1.75 }: IconProps) {
   return (
@@ -63,7 +70,7 @@ export function ShrimpIcon({ className = "size-4", strokeWidth = 1.75 }: IconPro
 }
 
 /**
- * Formal minimalist vector icon for Squid (Cephalopod)
+ * Minimalist vector icon for Squid (Cephalopod)
  */
 export function SquidIcon({ className = "size-4", strokeWidth = 1.75 }: IconProps) {
   return (
@@ -89,7 +96,7 @@ export function SquidIcon({ className = "size-4", strokeWidth = 1.75 }: IconProp
 }
 
 /**
- * Renders the appropriate crisp monochrome line icon for each SeafoodTypeId
+ * Crisp monochrome line icon for each SeafoodTypeId
  */
 export function SeafoodCategoryIcon({
   type,
