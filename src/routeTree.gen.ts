@@ -10,10 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DatasetRouteImport } from './routes/dataset'
-import { Route as FoldcraftRouteImport } from './routes/foldcraft'
+import { Route as GuideRouteImport } from './routes/guide'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SpeciesRouteImport } from './routes/species'
@@ -21,6 +22,11 @@ import { Route as SpeciesRouteImport } from './routes/species'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnalyzeRoute = AnalyzeRouteImport.update({
@@ -38,9 +44,9 @@ const DatasetRoute = DatasetRouteImport.update({
   path: '/dataset',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FoldcraftRoute = FoldcraftRouteImport.update({
-  id: '/foldcraft',
-  path: '/foldcraft',
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -61,20 +67,22 @@ const SpeciesRoute = SpeciesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/dataset': typeof DatasetRoute
-  '/foldcraft': typeof FoldcraftRoute
+  '/guide': typeof GuideRoute
   '/reset-password': typeof ResetPasswordRoute
   '/scan': typeof ScanRoute
   '/species': typeof SpeciesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/dataset': typeof DatasetRoute
-  '/foldcraft': typeof FoldcraftRoute
+  '/guide': typeof GuideRoute
   '/reset-password': typeof ResetPasswordRoute
   '/scan': typeof ScanRoute
   '/species': typeof SpeciesRoute
@@ -82,10 +90,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/dataset': typeof DatasetRoute
-  '/foldcraft': typeof FoldcraftRoute
+  '/guide': typeof GuideRoute
   '/reset-password': typeof ResetPasswordRoute
   '/scan': typeof ScanRoute
   '/species': typeof SpeciesRoute
@@ -94,30 +103,33 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/analyze'
     | '/auth'
     | '/dataset'
-    | '/foldcraft'
+    | '/guide'
     | '/reset-password'
     | '/scan'
     | '/species'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/analyze'
     | '/auth'
     | '/dataset'
-    | '/foldcraft'
+    | '/guide'
     | '/reset-password'
     | '/scan'
     | '/species'
   id:
     | '__root__'
     | '/'
+    | '/about'
     | '/analyze'
     | '/auth'
     | '/dataset'
-    | '/foldcraft'
+    | '/guide'
     | '/reset-password'
     | '/scan'
     | '/species'
@@ -125,10 +137,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
   AnalyzeRoute: typeof AnalyzeRoute
   AuthRoute: typeof AuthRoute
   DatasetRoute: typeof DatasetRoute
-  FoldcraftRoute: typeof FoldcraftRoute
+  GuideRoute: typeof GuideRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ScanRoute: typeof ScanRoute
   SpeciesRoute: typeof SpeciesRoute
@@ -141,6 +154,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/analyze': {
@@ -164,11 +184,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DatasetRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/foldcraft': {
-      id: '/foldcraft'
-      path: '/foldcraft'
-      fullPath: '/foldcraft'
-      preLoaderRoute: typeof FoldcraftRouteImport
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -197,10 +217,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
   AnalyzeRoute: AnalyzeRoute,
   AuthRoute: AuthRoute,
   DatasetRoute: DatasetRoute,
-  FoldcraftRoute: FoldcraftRoute,
+  GuideRoute: GuideRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ScanRoute: ScanRoute,
   SpeciesRoute: SpeciesRoute,

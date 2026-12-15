@@ -65,7 +65,8 @@ export function validateSeafoodFromRGBA(
     return {
       isValid: false,
       errorTitle: "โปรดใส่รูปภาพอาหารทะเลที่ถูกต้อง",
-      errorMessage: "ภาพมืดเกินไป ไม่สามารถมองเห็นหรือตรวจสอบอาหารทะเลได้ กรุณาถ่ายภาพในบริเวณที่มีแสงสว่างเพียงพอ",
+      errorMessage:
+        "ภาพมืดเกินไป ไม่สามารถมองเห็นหรือตรวจสอบอาหารทะเลได้ กรุณาถ่ายภาพในบริเวณที่มีแสงสว่างเพียงพอ",
       seafoodRatio: 0,
     };
   }
@@ -83,7 +84,8 @@ export function validateSeafoodFromRGBA(
     return {
       isValid: false,
       errorTitle: "โปรดใส่รูปภาพอาหารทะเลที่ถูกต้อง",
-      errorMessage: "ภาพเป็นพื้นผิวเรียบสีเดียว ไม่พบโครงสร้างทางกายภาพของอาหารทะเล (ปลา, กุ้ง, หมึก, หอย)",
+      errorMessage:
+        "ภาพเป็นพื้นผิวเรียบสีเดียว ไม่พบโครงสร้างทางกายภาพของอาหารทะเล (ปลา, กุ้ง, หมึก, หอย)",
       seafoodRatio: 0,
     };
   }
@@ -119,13 +121,13 @@ export function validateSeafoodFromRGBA(
 
     // Typical seafood tones:
     // - Silvery fish skin / grey / white reflections:
-    const isSilverOrGrey = sat < 0.35 && l >= 0.10 && l <= 0.90;
+    const isSilverOrGrey = sat < 0.35 && l >= 0.1 && l <= 0.9;
     // - Red/pink fresh gills or dark pink muscle:
-    const isRedGillOrFlesh = r > g && r > b && (r - Math.max(g, b)) > 0.07 && sat > 0.14;
+    const isRedGillOrFlesh = r > g && r > b && r - Math.max(g, b) > 0.07 && sat > 0.14;
     // - Shrimp/crab orange-pink-brown tones:
     const isShrimpTone = r > 0.28 && g > 0.15 && r > b + 0.06;
     // - Squid pearlescent translucent mantle:
-    const isSquidTone = l >= 0.40 && l <= 0.92 && sat < 0.28;
+    const isSquidTone = l >= 0.4 && l <= 0.92 && sat < 0.28;
     // - Shellfish dark bivalve shells:
     const isDarkShell = l < 0.34;
 
@@ -135,7 +137,7 @@ export function validateSeafoodFromRGBA(
 
     // Accumulate species signatures
     if (isShrimpTone && sat > 0.22) shrimpScore += 1.4;
-    if (isSquidTone && l > 0.60 && sat < 0.20) squidScore += 1.3;
+    if (isSquidTone && l > 0.6 && sat < 0.2) squidScore += 1.3;
     if (isDarkShell && l < 0.25) shellfishScore += 1.2;
     if (isSilverOrGrey && sat < 0.24) fishScore += 1.1;
     if (isRedGillOrFlesh) {
@@ -154,7 +156,8 @@ export function validateSeafoodFromRGBA(
     return {
       isValid: false,
       errorTitle: "โปรดใส่รูปภาพอาหารทะเลที่ถูกต้อง",
-      errorMessage: "ภาพที่อัปโหลดดูคล้ายเอกสารหรือข้อความ โปรดถ่ายภาพอาหารทะเลจริงที่ต้องการประเมิน",
+      errorMessage:
+        "ภาพที่อัปโหลดดูคล้ายเอกสารหรือข้อความ โปรดถ่ายภาพอาหารทะเลจริงที่ต้องการประเมิน",
       seafoodRatio,
     };
   }
@@ -184,7 +187,8 @@ export function validateSeafoodFromRGBA(
     return {
       isValid: false,
       errorTitle: "โปรดใส่รูปภาพอาหารทะเลที่ถูกต้อง",
-      errorMessage: "ระบบไม่สามารถตรวจจับคุณลักษณะของอาหารทะเล (ปลา, กุ้ง, หมึก, หอย) ในภาพนี้ได้ กรุณาถ่ายภาพหรืออัปโหลดภาพอาหารทะเลที่ถูกต้อง",
+      errorMessage:
+        "ระบบไม่สามารถตรวจจับคุณลักษณะของอาหารทะเล (ปลา, กุ้ง, หมึก, หอย) ในภาพนี้ได้ กรุณาถ่ายภาพหรืออัปโหลดภาพอาหารทะเลที่ถูกต้อง",
       seafoodRatio,
     };
   }
