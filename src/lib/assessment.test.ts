@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import {
   assess,
   CHECKLISTS,
+  photoChecks,
   SEAFOOD_TYPES,
   type Answers,
+  type Context,
   type PhotoMeasures,
   type SeafoodType,
 } from "./assessment.ts";
@@ -17,53 +19,101 @@ const good: PhotoMeasures = {
   shortSidePx: 1200,
 };
 
+const ctx: Context = { storage: "cold", eating: "cooked" };
+
 const allNormal = (type: SeafoodType): Answers =>
   Object.fromEntries(CHECKLISTS[type].map((i) => [i.id, "normal" as const]));
 
-test("clear only with a usable photo and every item answered normal", () => {
+test("clear only with a usable photo, every item normal and context answered", () => {
   for (const type of SEAFOOD_TYPES) {
-    assert.equal(assess(type, allNormal(type), good).verdict, "clear");
-    assert.equal(assess(type, allNormal(type), null).verdict, "incomplete");
-    assert.equal(assess(type, {}, good).verdict, "incomplete");
+    assert.equal(assess(type, allNormal(type), good, ctx).verdict, "clear");
+    assert.equal(assess(type, allNormal(type), null, ctx).verdict, "incomplete");
+    assert.equal(assess(type, {}, good, ctx).verdict, "incomplete");
+    assert.equal(assess(type, allNormal(type), good, {}).verdict, "incomplete");
+    assert.equal(assess(type, allNormal(type), good, { storage: "cold" }).verdict, "incomplete");
   }
 });
 
 test("a poor photo never yields clear", () => {
   const blurry = { ...good, edgeSharpness: 0.01 };
-  assert.equal(assess("fish", allNormal("fish"), blurry).verdict, "incomplete");
+  assert.equal(assess("fish", allNormal("fish"), blurry, ctx).verdict, "incomplete");
 });
 
-test("any danger sign rejects, even with no photo", () => {
+test("any danger sign rejects, even with no photo and no context", () => {
   for (const type of SEAFOOD_TYPES) {
-    assert.equal(assess(type, { smell: "abnormal" }, null).verdict, "reject");
+    assert.equal(assess(type, { smell: "abnormal" }, null, {}).verdict, "reject");
   }
-  assert.equal(assess("shellfish", { closed: "abnormal" }, good).verdict, "reject");
+  assert.equal(assess("shellfish", { closed: "abnormal" }, good, ctx).verdict, "reject");
 });
 
 test("one warning gives caution, two reject", () => {
   const one = { ...allNormal("fish"), eyes: "abnormal" as const };
-  assert.equal(assess("fish", one, good).verdict, "caution");
+  assert.equal(assess("fish", one, good, ctx).verdict, "caution");
   const two = { ...one, gills: "abnormal" as const };
-  assert.equal(assess("fish", two, good).verdict, "reject");
+  assert.equal(assess("fish", two, good, ctx).verdict, "reject");
 });
 
 test("photo concerns lower a clear result but dark shells are ignored", () => {
   const dark = { ...good, darkSpotRatio: 0.3 };
-  assert.equal(assess("fish", allNormal("fish"), dark).verdict, "caution");
-  assert.equal(assess("shellfish", allNormal("shellfish"), dark).verdict, "clear");
+  assert.equal(assess("fish", allNormal("fish"), dark, ctx).verdict, "caution");
+  assert.equal(assess("shellfish", allNormal("shellfish"), dark, ctx).verdict, "clear");
 });
 
 test("answers from another type do not count", () => {
-  assert.equal(assess("squid", { eyes: "abnormal" }, good).verdict, "incomplete");
+  assert.equal(assess("squid", { eyes: "abnormal" }, good, ctx).verdict, "incomplete");
 });
 
 test("a skipped item can never support clear", () => {
   const skipped: Answers = { ...allNormal("fish"), eyes: "na" };
-  assert.equal(assess("fish", skipped, good).verdict, "incomplete");
-  assert.equal(assess("fish", { ...skipped, smell: "abnormal" }, good).verdict, "reject");
+  assert.equal(assess("fish", skipped, good, ctx).verdict, "incomplete");
+  assert.equal(assess("fish", { ...skipped, smell: "abnormal" }, good, ctx).verdict, "reject");
 });
 
 test("non-finite photo measures are a problem, never clear", () => {
   const bad = { ...good, edgeSharpness: Number.NaN };
-  assert.equal(assess("fish", allNormal("fish"), bad).verdict, "incomplete");
+  assert.equal(assess("fish", allNormal("fish"), bad, ctx).verdict, "incomplete");
+  assert.ok(photoChecks(bad).some((c) => !c.ok));
+});
+
+test("food left out too long is rejected whatever it looks like", () => {
+  const out = assess("fish", allNormal("fish"), good, { ...ctx, storage: "long" });
+  assert.equal(out.verdict, "reject");
+  assert.ok(out.reasons.length > 0);
+});
+
+test("unknown storage history cannot be clear", () => {
+  assert.equal(
+    assess("shrimp", allNormal("shrimp"), good, { ...ctx, storage: "unknown" }).verdict,
+    "caution",
+  );
+});
+
+test("raw eating is never clear; vulnerable eaters are rejected", () => {
+  const raw: Context = { ...ctx, eating: "raw" };
+  assert.equal(assess("fish", allNormal("fish"), good, raw).verdict, "caution");
+  assert.equal(
+    assess("fish", allNormal("fish"), good, { ...raw, vulnerable: true }).verdict,
+    "reject",
+  );
+  // Vulnerable eaters who cook the food are not rejected by that alone.
+  assert.equal(
+    assess("fish", allNormal("fish"), good, { ...ctx, vulnerable: true }).verdict,
+    "clear",
+  );
+});
+
+test("reasons list every trigger", () => {
+  const out = assess("fish", { smell: "abnormal", eyes: "abnormal" }, good, {
+    storage: "long",
+    eating: "raw",
+  });
+  assert.equal(out.verdict, "reject");
+  assert.ok(out.reasons.length >= 4);
+});
+
+test("food chilled for more than two days cannot be clear", () => {
+  assert.equal(
+    assess("fish", allNormal("fish"), good, { ...ctx, storage: "old" }).verdict,
+    "caution",
+  );
 });

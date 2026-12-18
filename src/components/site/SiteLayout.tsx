@@ -4,10 +4,19 @@ import type { ReactNode } from "react";
 const NAV = [
   { to: "/analyze", label: "ตรวจอาหารทะเล" },
   { to: "/guide", label: "วิธีสังเกต" },
-  { to: "/about", label: "ข้อจำกัด" },
+  { to: "/about", label: "หลักเกณฑ์" },
 ] as const;
 
-export function SiteLayout({ children }: { children: ReactNode }) {
+export function Wordmark({ inverse = false }: { inverse?: boolean }) {
+  return (
+    <Link to="/" className={inverse ? "wordmark inverse" : "wordmark"} translate="no">
+      <img src="/favicon.svg" alt="" width="30" height="30" />
+      <span>FreshScan</span>
+    </Link>
+  );
+}
+
+export function SiteLayout({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
   return (
     <div className="site">
       <a className="skip" href="#main">
@@ -15,10 +24,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="masthead no-print">
         <div className="wrap masthead-row">
-          <Link to="/" className="wordmark" translate="no">
-            <img src="/favicon.svg" alt="" width="28" height="28" />
-            FreshScan
-          </Link>
+          <Wordmark />
           <nav aria-label="เมนูหลัก">
             {NAV.map((item) => (
               <Link key={item.to} to={item.to} activeProps={{ "aria-current": "page" }}>
@@ -28,16 +34,30 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main id="main" className="wrap">
-        {children}
-      </main>
+      {bare ? (
+        <main id="main" className="main-bare">
+          {children}
+        </main>
+      ) : (
+        <main id="main" className="wrap main">
+          {children}
+        </main>
+      )}
       <footer className="footer">
-        <div className="wrap">
-          <p>
-            FreshScan เป็นเครื่องมือคัดกรองเบื้องต้น ไม่ใช่ผลตรวจจากห้องปฏิบัติการ
-            และไม่ใช่การรับรองจากหน่วยงานใด
-          </p>
-          <p>หากรับประทานแล้วมีผื่น หน้าแดง ใจสั่น อาเจียน หรือหายใจลำบาก ให้พบแพทย์ทันที</p>
+        <div className="wrap footer-grid">
+          <div>
+            <Wordmark inverse />
+            <p className="footer-note">
+              เครื่องมือคัดกรองอาหารทะเลเบื้องต้น ภาพถูกประมวลผลในเครื่องของคุณ ไม่มีการอัปโหลด
+            </p>
+          </div>
+          <div className="footer-warn">
+            <p>
+              FreshScan ไม่ใช่ผลตรวจจากห้องปฏิบัติการ และไม่ใช่การรับรองจากหน่วยงานใด
+              ผลที่ได้ไม่ใช่การรับประกันว่าปลอดภัย
+            </p>
+            <p>หากรับประทานแล้วมีผื่น หน้าแดง ใจสั่น อาเจียน หรือหายใจลำบาก ให้พบแพทย์ทันที</p>
+          </div>
         </div>
       </footer>
     </div>

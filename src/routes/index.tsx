@@ -1,47 +1,186 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Check, X } from "lucide-react";
+import { FishLine } from "@/components/site/FishMark";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { CHECKLISTS } from "@/lib/assessment";
 
 export const Route = createFileRoute("/")({ component: Home });
 
+const STEPS = [
+  {
+    title: "ถ่ายภาพ",
+    text: "ระบบตรวจว่าภาพชัดและแสงพอ และเตือนเมื่อพบบริเวณสีที่ผิดปกติ",
+  },
+  {
+    title: "ตรวจด้วยตัวเอง",
+    text: "ดม กด และสังเกตตามคำอธิบายทีละข้อ ส่วนนี้มีน้ำหนักต่อผลมากที่สุด",
+  },
+  {
+    title: "อ่านผล",
+    text: "ได้ผลสี่ระดับ พร้อมเหตุผลว่าทำไมจึงสรุปเช่นนั้น",
+  },
+];
+
+const BY_SYSTEM = [
+  "ความสว่างของภาพ",
+  "ความคมชัดของภาพ",
+  "ขนาดของภาพ",
+  "สัดส่วนบริเวณสีคล้ำและสีเหลืองน้ำตาลหม่น",
+];
+
+const BY_YOU = [
+  "กลิ่น",
+  "ความแน่นของเนื้อและเมือก",
+  "ตา เหงือก และผิว (ปลา)",
+  "ฝาและเปลือก (หอย)",
+  "เก็บไว้นอกตู้เย็นนานเท่าไร",
+  "จะปรุงสุกหรือรับประทานดิบ",
+];
+
+const LEVELS = [
+  {
+    tone: "reject",
+    title: "ไม่ควรรับประทาน",
+    text: "พบสัญญาณอันตราย เช่น กลิ่นเน่า ท้องแตก หรืออยู่นอกตู้เย็นเกิน 2 ชั่วโมง",
+  },
+  {
+    tone: "caution",
+    title: "ควรระวัง",
+    text: "พบความผิดปกติหนึ่งจุด ไม่ทราบประวัติการเก็บ หรือจะรับประทานดิบ",
+  },
+  {
+    tone: "incomplete",
+    title: "ยังสรุปไม่ได้",
+    text: "ข้อมูลยังไม่ครบ ภาพไม่ชัด หรือมีข้อที่ตรวจไม่ได้",
+  },
+  {
+    tone: "clear",
+    title: "ไม่พบสัญญาณผิดปกติเบื้องต้น",
+    text: "ผ่านทุกข้อ แต่ไม่ใช่การรับรองว่าปลอดภัย",
+  },
+] as const;
+
 function Home() {
   return (
-    <SiteLayout>
-      <section className="intro">
-        <h1>ตรวจความสดอาหารทะเลเบื้องต้น ก่อนนำไปปรุง</h1>
-        <p className="lead">
-          ถ่ายภาพ แล้วตรวจกลิ่นและเนื้อตามคำแนะนำทีละข้อ ใช้ได้กับปลา กุ้ง หมึก และหอย
-          ภาพของคุณประมวลผลในเครื่อง ไม่ถูกส่งออกไปที่ใด
-        </p>
-        <Link to="/analyze" className="button">
-          เริ่มตรวจ
-        </Link>
+    <SiteLayout bare>
+      <section className="hero">
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <h1>ตรวจความสดอาหารทะเลให้รอบคอบ ก่อนซื้อและก่อนปรุง</h1>
+            <p className="hero-lead">
+              ถ่ายภาพ แล้วตรวจกลิ่น เนื้อ และสัญญาณอื่นด้วยตัวเองตามคำแนะนำทีละข้อ
+              ระบบสรุปผลอย่างระมัดระวัง และบอกเหตุผลทุกครั้ง
+            </p>
+            <div className="hero-actions">
+              <Link to="/analyze" className="button on-dark">
+                เริ่มตรวจ
+              </Link>
+              <Link to="/guide" className="button ghost">
+                ดูวิธีสังเกต
+              </Link>
+            </div>
+            <ul className="hero-facts">
+              <li>ใช้ได้กับปลา กุ้ง หมึก และหอย</li>
+              <li>ภาพประมวลผลในเครื่อง ไม่ถูกอัปโหลด</li>
+            </ul>
+          </div>
+
+          <figure className="sheet" aria-label="ตัวอย่างหน้าผลการตรวจ">
+            <div className="sheet-top">
+              <FishLine className="sheet-fish" />
+              <span className="sheet-tag">ตัวอย่าง</span>
+            </div>
+            <ul className="sheet-rows">
+              <li>
+                <span>กลิ่น</span>
+                <span className="mark ok">
+                  <Check aria-hidden="true" size={16} /> ปกติ
+                </span>
+              </li>
+              <li>
+                <span>ดวงตา</span>
+                <span className="mark ok">
+                  <Check aria-hidden="true" size={16} /> ปกติ
+                </span>
+              </li>
+              <li>
+                <span>เหงือก</span>
+                <span className="mark bad">
+                  <X aria-hidden="true" size={16} /> ผิดปกติ
+                </span>
+              </li>
+            </ul>
+            <figcaption className="sheet-verdict">
+              <span>ผลการคัดกรอง</span>
+              <strong>ควรระวัง</strong>
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
-      <section aria-labelledby="signs">
-        <h2 id="signs">สัญญาณที่ดูได้ด้วยตัวเอง: ปลา</h2>
-        <table className="signs">
-          <thead>
-            <tr>
-              <th scope="col">จุดตรวจ</th>
-              <th scope="col">ปกติ</th>
-              <th scope="col">ผิดปกติ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {CHECKLISTS.fish.map((item) => (
-              <tr key={item.id}>
-                <th scope="row">{item.title}</th>
-                <td>{item.normal}</td>
-                <td>{item.abnormal}</td>
-              </tr>
+      <div className="wrap sections">
+        <section aria-labelledby="how">
+          <h2 id="how">ตรวจอย่างไร</h2>
+          <ol className="steps-row">
+            {STEPS.map((s, i) => (
+              <li key={s.title}>
+                <span className="step-no" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3>{s.title}</h3>
+                <p>{s.text}</p>
+              </li>
             ))}
-          </tbody>
-        </table>
-        <p>
-          <Link to="/guide">ดูจุดสังเกตของกุ้ง หมึก และหอย</Link>
-        </p>
-      </section>
+          </ol>
+        </section>
+
+        <section aria-labelledby="roles">
+          <h2 id="roles">ระบบตรวจอะไร และคุณต้องตรวจอะไรเอง</h2>
+          <p className="section-lead">
+            ภาพถ่ายบอกกลิ่นและความแน่นของเนื้อไม่ได้ ระบบจึงให้น้ำหนักกับสิ่งที่คุณตรวจเองมากกว่า
+          </p>
+          <div className="roles">
+            <div className="role">
+              <h3>ระบบตรวจจากภาพ</h3>
+              <ul>
+                {BY_SYSTEM.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="role strong">
+              <h3>คุณตรวจเอง</h3>
+              <ul>
+                {BY_YOU.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="levels">
+          <h2 id="levels">ผลการคัดกรองมีสี่ระดับ</h2>
+          <ul className="levels">
+            {LEVELS.map((l) => (
+              <li key={l.title} className={`level ${l.tone}`}>
+                <h3>{l.title}</h3>
+                <p>{l.text}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="section-lead">
+            ผลทุกระดับเป็นการคัดกรองเบื้องต้น ไม่ใช่ผลตรวจจากห้องปฏิบัติการ{" "}
+            <Link to="/about">อ่านหลักเกณฑ์และข้อจำกัด</Link>
+          </p>
+        </section>
+
+        <section className="cta-band" aria-labelledby="start">
+          <h2 id="start">เตรียมอาหารทะเลไว้ แล้วเริ่มตรวจได้เลย</h2>
+          <Link to="/analyze" className="button">
+            เริ่มตรวจ
+          </Link>
+        </section>
+      </div>
     </SiteLayout>
   );
 }

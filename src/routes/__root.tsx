@@ -9,6 +9,10 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
+import "@fontsource/noto-serif-thai/600.css";
+import "@fontsource/noto-serif-thai/700.css";
+import "@fontsource/ibm-plex-sans-thai/400.css";
+import "@fontsource/ibm-plex-sans-thai/600.css";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -63,12 +67,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&display=swap",
-      },
     ],
   }),
   shellComponent: RootShell,

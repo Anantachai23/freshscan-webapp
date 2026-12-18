@@ -3,10 +3,13 @@
  *
  * Principle: a photo can raise a concern but can never certify that food is safe.
  * Smell and texture cannot be seen, so a "no abnormality" result also requires
- * the user to complete every self-check item.
+ * the user to complete every self-check item and describe how the food was kept
+ * and how it will be eaten.
  *
  * Sensory signs follow consumer guidance from the US FDA and the FAO description
- * of the Quality Index Method. This has NOT been validated against laboratory results.
+ * of the Quality Index Method. The 2-hour / 1-hour (above 32 °C) limit for food left
+ * out of the fridge is the standard US FDA/USDA rule. This has NOT been validated
+ * against laboratory results.
  */
 
 export type SeafoodType = "fish" | "shrimp" | "squid" | "shellfish";
@@ -16,6 +19,20 @@ export const SEAFOOD_LABELS: Record<SeafoodType, string> = {
   shrimp: "กุ้ง",
   squid: "หมึก",
   shellfish: "หอย",
+};
+
+export const SEAFOOD_HINTS: Record<SeafoodType, string> = {
+  fish: "ปลาทั้งตัว หรือเนื้อปลาแล่",
+  shrimp: "กุ้งสด ทั้งเปลือก",
+  squid: "หมึกกล้วย หมึกกระดอง",
+  shellfish: "หอยสด ยังไม่แกะเปลือก",
+};
+
+export const PHOTO_TIPS: Record<SeafoodType, string> = {
+  fish: "ให้เห็นทั้งตัว โดยเฉพาะดวงตาและผิวด้านข้าง",
+  shrimp: "วางเรียงบนพื้นเรียบ ให้เห็นหัว ลำตัว และหาง",
+  squid: "วางหมึกให้เห็นลำตัวและหนวดชัดเจน",
+  shellfish: "วางเรียงเป็นชั้นเดียว ให้เห็นเปลือกด้านนอก",
 };
 
 export const SEAFOOD_TYPES = Object.keys(SEAFOOD_LABELS) as SeafoodType[];
@@ -56,6 +73,14 @@ export const CHECKLISTS: Record<SeafoodType, CheckItem[]> = {
       how: "เปิดแผ่นปิดเหงือกดู",
       normal: "สีแดงหรือชมพูสด เมือกใส",
       abnormal: "สีน้ำตาล เทา หรือเมือกข้นเหนียว",
+      severity: "warn",
+    },
+    {
+      id: "skin",
+      title: "ผิวและเกล็ด",
+      how: "ดูผิวด้านข้างตลอดตัว ใต้แสงสว่าง",
+      normal: "เป็นเงา สีสด เกล็ดติดแน่น",
+      abnormal: "ซีดหม่น เกล็ดหลุดง่าย หรือมีเมือกขุ่น",
       severity: "warn",
     },
     {
@@ -146,6 +171,47 @@ export const CHECKLISTS: Record<SeafoodType, CheckItem[]> = {
 export type Answer = "normal" | "abnormal" | "na";
 export type Answers = Partial<Record<string, Answer>>;
 
+/** How the food has been kept since it was caught or bought. */
+export type Storage = "cold" | "old" | "short" | "long" | "unknown";
+/** How the food will be eaten. */
+export type Eating = "cooked" | "raw";
+
+export interface Context {
+  storage?: Storage;
+  eating?: Eating;
+  /** Pregnant, young child, older adult, or weakened immune system. */
+  vulnerable?: boolean;
+}
+
+export const STORAGE_OPTIONS: { value: Storage; label: string; detail: string }[] = [
+  {
+    value: "cold",
+    label: "แช่เย็นหรือแช่น้ำแข็งตลอด ไม่เกิน 2 วัน",
+    detail: "นับจากวันที่ซื้อหรือจับมา ในตู้เย็น ถังน้ำแข็ง หรือแผงน้ำแข็ง",
+  },
+  {
+    value: "old",
+    label: "แช่เย็นมานานกว่า 2 วัน",
+    detail: "ไม่ได้แช่แข็ง",
+  },
+  {
+    value: "short",
+    label: "อยู่นอกตู้เย็นไม่นาน",
+    detail: "ไม่เกิน 2 ชั่วโมง หรือไม่เกิน 1 ชั่วโมงหากอากาศร้อนเกิน 32°C",
+  },
+  {
+    value: "long",
+    label: "อยู่นอกตู้เย็นนานกว่านั้น",
+    detail: "เช่น วางไว้ในรถหรือบนโต๊ะหลายชั่วโมง",
+  },
+  { value: "unknown", label: "ไม่ทราบ", detail: "ไม่รู้ว่าผู้ขายเก็บมาอย่างไร" },
+];
+
+export const EATING_OPTIONS: { value: Eating; label: string; detail: string }[] = [
+  { value: "cooked", label: "ปรุงให้สุกทั่ว", detail: "ต้ม ผัด ทอด นึ่ง ย่าง" },
+  { value: "raw", label: "รับประทานดิบหรือกึ่งดิบ", detail: "ซาชิมิ ยำ ดอง หรือลวกพอผิว" },
+];
+
 /** Measurements taken from the photo. Ratios are 0..1. */
 export interface PhotoMeasures {
   brightness: number;
@@ -155,8 +221,10 @@ export interface PhotoMeasures {
   shortSidePx: number;
 }
 
+const finite = (m: PhotoMeasures) => Object.values(m).every((v) => Number.isFinite(v));
+
 export function photoProblems(m: PhotoMeasures): string[] {
-  if (Object.values(m).some((v) => !Number.isFinite(v))) return ["อ่านค่าจากภาพไม่ได้"];
+  if (!finite(m)) return ["อ่านค่าจากภาพไม่ได้"];
   const problems: string[] = [];
   if (m.brightness < 0.18) problems.push("ภาพมืดเกินไป");
   if (m.brightness > 0.85) problems.push("ภาพสว่างจ้าเกินไป");
@@ -165,8 +233,18 @@ export function photoProblems(m: PhotoMeasures): string[] {
   return problems;
 }
 
+/** Pass/fail per quality criterion, for showing the user what to fix. */
+export function photoChecks(m: PhotoMeasures): { label: string; ok: boolean }[] {
+  const ok = finite(m);
+  return [
+    { label: "แสงพอเหมาะ", ok: ok && m.brightness >= 0.18 && m.brightness <= 0.85 },
+    { label: "ภาพคมชัด", ok: ok && m.edgeSharpness >= 0.06 },
+    { label: "ขนาดภาพเพียงพอ", ok: ok && m.shortSidePx >= 400 },
+  ];
+}
+
 export function photoConcerns(type: SeafoodType, m: PhotoMeasures): string[] {
-  if (Object.values(m).some((v) => !Number.isFinite(v))) return [];
+  if (!finite(m)) return [];
   const concerns: string[] = [];
   // Shellfish are naturally dark, so dark areas carry no information for them.
   if (type !== "shellfish" && m.darkSpotRatio >= 0.07) {
@@ -184,14 +262,19 @@ export interface Assessment {
   verdict: Verdict;
   abnormal: CheckItem[];
   unanswered: CheckItem[];
+  /** Context questions that still need an answer. */
+  missingContext: string[];
   concerns: string[];
   problems: string[];
+  /** Plain-language reasons behind a reject or caution verdict. */
+  reasons: string[];
 }
 
 export function assess(
   type: SeafoodType,
   answers: Answers,
   photo: PhotoMeasures | null,
+  context: Context,
 ): Assessment {
   const items = CHECKLISTS[type];
   const abnormal = items.filter((i) => answers[i.id] === "abnormal");
@@ -200,38 +283,78 @@ export function assess(
   const problems = photo ? photoProblems(photo) : [];
   const concerns = photo ? photoConcerns(type, photo) : [];
 
+  const missingContext: string[] = [];
+  if (!context.storage) missingContext.push("การเก็บรักษา");
+  if (!context.eating) missingContext.push("วิธีรับประทาน");
+
+  const rejectReasons: string[] = [];
+  const cautionReasons: string[] = [];
+
+  for (const item of abnormal) {
+    const text = `${item.title}: ${item.abnormal}`;
+    (item.severity === "danger" ? rejectReasons : cautionReasons).push(text);
+  }
+  if (abnormal.length >= 2) {
+    rejectReasons.push(`พบความผิดปกติพร้อมกัน ${abnormal.length} จุด`);
+  }
+  if (context.storage === "long") {
+    rejectReasons.push("อยู่นอกตู้เย็นนานเกินเวลาที่ปลอดภัย (เกิน 2 ชั่วโมง)");
+  }
+  if (context.storage === "old") {
+    cautionReasons.push("แช่เย็นนานเกิน 2 วัน ควรใช้ภายใน 1 ถึง 2 วัน หรือแช่แข็งไว้ก่อน");
+  }
+  if (context.storage === "unknown") {
+    cautionReasons.push("ไม่ทราบประวัติการเก็บรักษา");
+  }
+  if (context.eating === "raw") {
+    (context.vulnerable ? rejectReasons : cautionReasons).push(
+      context.vulnerable
+        ? "ผู้รับประทานอยู่ในกลุ่มเสี่ยง ไม่ควรรับประทานอาหารทะเลดิบหรือกึ่งดิบ"
+        : "รับประทานดิบ การดูและดมไม่สามารถยืนยันความปลอดภัยของอาหารดิบได้",
+    );
+  }
+  for (const c of concerns) cautionReasons.push(c);
+
   let verdict: Verdict;
-  if (abnormal.some((i) => i.severity === "danger") || abnormal.length >= 2) {
+  if (rejectReasons.length > 0) {
     verdict = "reject";
-  } else if (abnormal.length > 0 || concerns.length > 0) {
+  } else if (cautionReasons.length > 0) {
     verdict = "caution";
-  } else if (unanswered.length > 0 || !photo || problems.length > 0) {
+  } else if (unanswered.length > 0 || missingContext.length > 0 || !photo || problems.length > 0) {
     verdict = "incomplete";
   } else {
     verdict = "clear";
   }
 
-  return { verdict, abnormal, unanswered, concerns, problems };
+  return {
+    verdict,
+    abnormal,
+    unanswered,
+    missingContext,
+    concerns,
+    problems,
+    reasons: [...rejectReasons, ...cautionReasons],
+  };
 }
 
 export const VERDICT_COPY: Record<Verdict, { title: string; advice: string }> = {
   reject: {
     title: "ไม่ควรรับประทาน",
     advice:
-      "พบสัญญาณของการเน่าเสีย ควรทิ้งและไม่ชิมเพื่อทดสอบ การปรุงสุกไม่ได้ทำให้ปลอดภัยขึ้นเสมอไป",
+      "พบสัญญาณที่เสี่ยงต่อความปลอดภัย ควรทิ้งและไม่ชิมเพื่อทดสอบ การปรุงสุกไม่ได้ทำให้ปลอดภัยขึ้นเสมอไป เพราะสารพิษบางชนิดทนความร้อน",
   },
   caution: {
     title: "ควรระวัง",
-    advice: "พบจุดที่ควรตรวจซ้ำ ไม่แนะนำให้รับประทาน หากไม่แน่ใจให้ทิ้ง และห้ามรับประทานดิบ",
+    advice: "พบจุดที่ควรตรวจซ้ำ ไม่แนะนำให้รับประทาน หากไม่แน่ใจให้ทิ้ง",
   },
   incomplete: {
     title: "ยังสรุปไม่ได้",
     advice:
-      "ต้องมีภาพที่ชัดเจนและตอบรายการตรวจให้ครบทุกข้อ ข้อที่ตอบว่าตรวจไม่ได้ (เช่น เนื้อแล่หรือหอยแกะเปลือก) ทำให้สรุปว่าปกติไม่ได้",
+      "ต้องมีภาพที่ชัดเจน ตอบรายการตรวจและข้อมูลการเก็บให้ครบ ข้อที่ตอบว่าตรวจไม่ได้ (เช่น เนื้อแล่หรือหอยแกะเปลือก) ทำให้สรุปว่าปกติไม่ได้",
   },
   clear: {
     title: "ไม่พบสัญญาณผิดปกติเบื้องต้น",
     advice:
-      "ผลนี้ไม่ได้รับรองว่าปลอดภัย กลิ่นและหน้าตาบอกฮิสตามีนหรือเชื้อโรคไม่ได้ ควรแช่เย็นไม่เกิน 4°C ปรุงให้สุกทั่ว และใช้ภายใน 2 วัน หรือแช่แข็ง",
+      "ผลนี้ไม่ได้รับรองว่าปลอดภัย กลิ่นและหน้าตาบอกฮิสตามีนหรือเชื้อโรคไม่ได้ ควรแช่เย็นไม่เกิน 4°C ปรุงให้สุกทั่ว และใช้ภายใน 1 ถึง 2 วัน หรือแช่แข็ง",
   },
 };
