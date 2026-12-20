@@ -10,7 +10,7 @@ The interface is in Thai.
 - A photograph cannot indicate smell, texture, pathogens, histamine or formalin.
 - Image measures (brightness, sharpness, proportion of dark and yellow-brown areas) have not been validated against expert-graded images. They are used only to suggest a recheck and never to confirm freshness.
 - Some checklist items for shrimp and squid have not been reviewed by a domain expert.
-- Images are processed in the browser and are not uploaded. Fonts are loaded from Google Fonts.
+- Images are processed in the browser and are not uploaded.
 
 Assessment rules are in `src/lib/assessment.ts`, with tests in `src/lib/assessment.test.ts`.
 
