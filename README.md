@@ -1,18 +1,20 @@
 # FreshScan
 
-เว็บคัดกรองความสดของปลา กุ้ง หมึก และหอยเบื้องต้น ผู้ใช้ถ่ายภาพ แล้วตอบรายการตรวจกลิ่นและเนื้อด้วยตัวเอง ระบบสรุปเป็น 4 ระดับ: ไม่ควรรับประทาน, ควรระวัง, ยังสรุปไม่ได้, ไม่พบสัญญาณผิดปกติเบื้องต้น
+A web application for preliminary freshness screening of fish, shrimp, squid and shellfish. Users photograph the product and complete a short checklist on smell and texture. The application returns one of four outcomes: not recommended for consumption, use caution, inconclusive, or no preliminary warning signs.
 
-## ข้อจำกัด
+The interface is in Thai.
 
-- เป็นเครื่องมือคัดกรอง ไม่ใช่ผลตรวจจากห้องปฏิบัติการ และไม่รับรองว่าปลอดภัย
-- ภาพบอกกลิ่น เนื้อสัมผัส เชื้อโรค ฮิสตามีน หรือฟอร์มาลีนไม่ได้
-- ส่วนที่คำนวณจากภาพ (ความสว่าง ความคมชัด สัดส่วนพื้นที่สีคล้ำและเหลืองน้ำตาล) ยังไม่ได้ทดสอบกับภาพที่ผู้เชี่ยวชาญให้เกรด จึงใช้เพื่อเตือนว่าควรตรวจซ้ำเท่านั้น และไม่เคยใช้ยืนยันว่าสด
-- รายการตรวจของกุ้งและหมึกบางข้อยังไม่ได้ให้ผู้เชี่ยวชาญตรวจทาน
-- ภาพประมวลผลในเบราว์เซอร์และไม่ถูกอัปโหลด (ฟอนต์โหลดจาก Google Fonts)
+## Limitations
 
-กฎการตัดสินอยู่ใน `src/lib/assessment.ts` และมีเทสต์ใน `src/lib/assessment.test.ts`
+- FreshScan is a screening tool. It is not a laboratory result and does not certify that food is safe.
+- A photograph cannot indicate smell, texture, pathogens, histamine or formalin.
+- Image measures (brightness, sharpness, proportion of dark and yellow-brown areas) have not been validated against expert-graded images. They are used only to suggest a recheck and never to confirm freshness.
+- Some checklist items for shrimp and squid have not been reviewed by a domain expert.
+- Images are processed in the browser and are not uploaded. Fonts are loaded from Google Fonts.
 
-## พัฒนา
+Assessment rules are in `src/lib/assessment.ts`, with tests in `src/lib/assessment.test.ts`.
+
+## Development
 
 ```
 npm install
@@ -21,6 +23,9 @@ npm test
 npm run build
 ```
 
-Stack: TanStack Start, React 19, Tailwind CSS v4 ตั้งค่า deploy สำหรับ Vercel ใน `vite.config.ts`
+Stack: TanStack Start, React 19, Tailwind CSS v4. Deployment to Vercel is configured in `vite.config.ts`.
 
-อ้างอิงเกณฑ์: [US FDA](https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely), [FAO](https://www.fao.org/4/v7180e/V7180E09.htm)
+## References
+
+- [US FDA: Selecting and Serving Fresh and Frozen Seafood Safely](https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely)
+- [FAO: Fish and Fishery Products](https://www.fao.org/4/v7180e/V7180E09.htm)
