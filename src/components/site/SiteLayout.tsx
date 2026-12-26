@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Logo } from "./Logo";
 
 const NAV = [
   { to: "/analyze", label: "ตรวจอาหารทะเล" },
@@ -10,8 +11,10 @@ const NAV = [
 export function Wordmark({ inverse = false }: { inverse?: boolean }) {
   return (
     <Link to="/" className={inverse ? "wordmark inverse" : "wordmark"} translate="no">
-      <img src="/favicon.svg" alt="" width="30" height="30" />
-      <span>FreshScan</span>
+      <Logo />
+      <span>
+        Fresh<b>Scan</b>
+      </span>
     </Link>
   );
 }

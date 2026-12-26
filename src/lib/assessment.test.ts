@@ -4,12 +4,14 @@ import {
   assess,
   CHECKLISTS,
   photoChecks,
+  photoProblems,
   SEAFOOD_TYPES,
   type Answers,
   type Context,
   type PhotoMeasures,
   type SeafoodType,
 } from "./assessment.ts";
+import { measureQuality } from "./quality.ts";
 
 const good: PhotoMeasures = {
   brightness: 0.5,
@@ -17,6 +19,8 @@ const good: PhotoMeasures = {
   darkSpotRatio: 0,
   dullYellowBrownRatio: 0,
   shortSidePx: 1200,
+  focus: 200,
+  glare: 0,
 };
 
 const ctx: Context = { storage: "cold", eating: "cooked" };
@@ -116,4 +120,21 @@ test("food chilled for more than two days cannot be clear", () => {
     assess("fish", allNormal("fish"), good, { ...ctx, storage: "old" }).verdict,
     "caution",
   );
+});
+
+test("a soft or glaring photo cannot support a clear result", () => {
+  assert.ok(photoProblems({ ...good, focus: 10 }).length > 0);
+  assert.ok(photoProblems({ ...good, glare: 0.3 }).length > 0);
+  assert.equal(photoProblems(good).length, 0);
+});
+
+test("focus measure separates detail from a flat image", () => {
+  const side = 64;
+  const flat = new Uint8Array(side * side * 4).fill(128);
+  const checker = new Uint8Array(side * side * 4);
+  for (let p = 0; p < side * side; p++) {
+    checker.fill((p + Math.floor(p / side)) % 2 ? 200 : 40, p * 4, p * 4 + 4);
+  }
+  assert.ok(measureQuality(flat, side, side).focus < 1);
+  assert.ok(measureQuality(checker, side, side).focus > 1000);
 });

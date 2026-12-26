@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { extractImageFeaturesAndValidation } from "@/lib/imageFeatures";
 import { prepareImageForAnalysis } from "@/lib/imageResize";
+import { measurePhotoQuality } from "@/lib/quality";
 import {
   assess,
   CHECKLISTS,
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/analyze")({
 
 type Photo =
   | { status: "empty" }
-  | { status: "reading" }
+  | { status: "reading"; src: string }
   | { status: "error"; message: string }
   | { status: "ready"; forType: SeafoodType; src: string; measures: PhotoMeasures };
 
@@ -59,11 +60,12 @@ async function readPhoto(file: File, forType: SeafoodType): Promise<Photo> {
       };
     }
     const { width, height } = prepared.originalDimensions;
+    const quality = await measurePhotoQuality(prepared.dataUrl);
     return {
       status: "ready",
       forType,
       src: prepared.dataUrl,
-      measures: { ...features, shortSidePx: Math.min(width, height) },
+      measures: { ...features, ...quality, shortSidePx: Math.min(width, height) },
     };
   } catch {
     return {
@@ -138,8 +140,14 @@ function AnalyzePage() {
     event.target.value = "";
     if (!file) return;
     const run = ++latestRead.current;
-    setPhoto({ status: "reading" });
-    const next = await readPhoto(file, type);
+    const previewUrl = URL.createObjectURL(file);
+    setPhoto({ status: "reading", src: previewUrl });
+    // Keep the scan visible long enough to read, without delaying slow devices further.
+    const [next] = await Promise.all([
+      readPhoto(file, type),
+      new Promise((resolve) => setTimeout(resolve, 900)),
+    ]);
+    URL.revokeObjectURL(previewUrl);
     if (latestRead.current !== run) return;
     setPhoto(next);
     if (next.status === "ready") {
@@ -216,6 +224,10 @@ function AnalyzePage() {
                       </li>
                     ))}
                   </ul>
+                </div>
+              ) : photo.status === "reading" ? (
+                <div className="scanning">
+                  <img className="preview" src={photo.src} alt="" />
                 </div>
               ) : (
                 <p className="photo-empty">ถ่ายในที่สว่าง ใช้พื้นหลังสีเรียบ และอย่าใช้ฟิลเตอร์</p>
@@ -393,7 +405,7 @@ function AnalyzePage() {
           </p>
           <div>
             {started ? (
-              <div className={`verdict ${result.verdict}`}>
+              <div key={result.verdict} className={`verdict ${result.verdict}`}>
                 <VerdictIcon aria-hidden="true" size={30} />
                 <div>
                   <p className="verdict-title">{copy.title}</p>
@@ -407,10 +419,17 @@ function AnalyzePage() {
 
           {started && (
             <>
-              <div className="meter" role="img" aria-label={`ข้อมูลครบ ${percent} เปอร์เซ็นต์`}>
-                <div className="meter-bar">
-                  <span style={{ width: `${percent}%` }} />
-                </div>
+              <div className="progress-row" role="img" aria-label={`ข้อมูลครบ ${percent} เปอร์เซ็นต์`}>
+                <svg viewBox="0 0 44 44" className="progress-ring" aria-hidden="true">
+                  <circle cx="22" cy="22" r="18" />
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r="18"
+                    pathLength="100"
+                    strokeDasharray={`${percent} 100`}
+                  />
+                </svg>
                 <span className="meter-text">ข้อมูลครบ {percent}%</span>
               </div>
 

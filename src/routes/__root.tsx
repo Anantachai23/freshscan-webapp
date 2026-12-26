@@ -9,8 +9,9 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
-import "@fontsource/noto-serif-thai/600.css";
-import "@fontsource/noto-serif-thai/700.css";
+import "@fontsource/anuphan/500.css";
+import "@fontsource/anuphan/600.css";
+import "@fontsource/anuphan/700.css";
 import "@fontsource/ibm-plex-sans-thai/400.css";
 import "@fontsource/ibm-plex-sans-thai/600.css";
 import appCss from "../styles.css?url";
@@ -63,6 +64,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:title", content: "FreshScan | ตรวจความสดอาหารทะเลเบื้องต้น" },
       { property: "og:type", content: "website" },
+      { name: "theme-color", content: "#071c2a" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

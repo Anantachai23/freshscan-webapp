@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, X } from "lucide-react";
-import { FishLine } from "@/components/site/FishMark";
+import { Camera } from "lucide-react";
+import { FishExplorer } from "@/components/site/FishExplorer";
 import { SiteLayout } from "@/components/site/SiteLayout";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -72,6 +72,7 @@ function Home() {
             </p>
             <div className="hero-actions">
               <Link to="/analyze" className="button on-dark">
+                <Camera aria-hidden="true" size={18} />
                 เริ่มตรวจ
               </Link>
               <Link to="/guide" className="button ghost">
@@ -84,36 +85,7 @@ function Home() {
             </ul>
           </div>
 
-          <figure className="sheet" aria-label="ตัวอย่างหน้าผลการตรวจ">
-            <div className="sheet-top">
-              <FishLine className="sheet-fish" />
-              <span className="sheet-tag">ตัวอย่าง</span>
-            </div>
-            <ul className="sheet-rows">
-              <li>
-                <span>กลิ่น</span>
-                <span className="mark ok">
-                  <Check aria-hidden="true" size={16} /> ปกติ
-                </span>
-              </li>
-              <li>
-                <span>ดวงตา</span>
-                <span className="mark ok">
-                  <Check aria-hidden="true" size={16} /> ปกติ
-                </span>
-              </li>
-              <li>
-                <span>เหงือก</span>
-                <span className="mark bad">
-                  <X aria-hidden="true" size={16} /> ผิดปกติ
-                </span>
-              </li>
-            </ul>
-            <figcaption className="sheet-verdict">
-              <span>ผลการคัดกรอง</span>
-              <strong>ควรระวัง</strong>
-            </figcaption>
-          </figure>
+          <FishExplorer />
         </div>
       </section>
 

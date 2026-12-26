@@ -12,6 +12,8 @@
  * against laboratory results.
  */
 
+import { MAX_GLARE, MIN_FOCUS } from "./quality.ts";
+
 export type SeafoodType = "fish" | "shrimp" | "squid" | "shellfish";
 
 export const SEAFOOD_LABELS: Record<SeafoodType, string> = {
@@ -219,6 +221,8 @@ export interface PhotoMeasures {
   darkSpotRatio: number;
   dullYellowBrownRatio: number;
   shortSidePx: number;
+  focus: number;
+  glare: number;
 }
 
 const finite = (m: PhotoMeasures) => Object.values(m).every((v) => Number.isFinite(v));
@@ -228,8 +232,9 @@ export function photoProblems(m: PhotoMeasures): string[] {
   const problems: string[] = [];
   if (m.brightness < 0.18) problems.push("ภาพมืดเกินไป");
   if (m.brightness > 0.85) problems.push("ภาพสว่างจ้าเกินไป");
-  if (m.edgeSharpness < 0.06) problems.push("ภาพเบลอหรือรายละเอียดน้อย");
+  if (m.edgeSharpness < 0.06 || m.focus < MIN_FOCUS) problems.push("ภาพเบลอหรือรายละเอียดน้อย");
   if (m.shortSidePx < 400) problems.push("ภาพมีขนาดเล็กเกินไป");
+  if (m.glare > MAX_GLARE) problems.push("มีแสงสะท้อนหรือพื้นที่ขาวจ้ามากเกินไป");
   return problems;
 }
 
@@ -238,7 +243,8 @@ export function photoChecks(m: PhotoMeasures): { label: string; ok: boolean }[] 
   const ok = finite(m);
   return [
     { label: "แสงพอเหมาะ", ok: ok && m.brightness >= 0.18 && m.brightness <= 0.85 },
-    { label: "ภาพคมชัด", ok: ok && m.edgeSharpness >= 0.06 },
+    { label: "ภาพคมชัด", ok: ok && m.edgeSharpness >= 0.06 && m.focus >= MIN_FOCUS },
+    { label: "ไม่มีแสงสะท้อนจ้า", ok: ok && m.glare <= MAX_GLARE },
     { label: "ขนาดภาพเพียงพอ", ok: ok && m.shortSidePx >= 400 },
   ];
 }

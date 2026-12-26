@@ -8,7 +8,7 @@ The interface is in Thai.
 
 - FreshScan is a screening tool. It is not a laboratory result and does not certify that food is safe.
 - A photograph cannot indicate smell, texture, pathogens, histamine or formalin.
-- Image measures (brightness, sharpness, proportion of dark and yellow-brown areas) have not been validated against expert-graded images. They are used only to suggest a recheck and never to confirm freshness.
+- Image measures (brightness, sharpness, glare, proportion of dark and yellow-brown areas) have not been validated against expert-graded images. They are used only to suggest a recheck and never to confirm freshness.
 - Some checklist items for shrimp and squid have not been reviewed by a domain expert.
 - Images are processed in the browser and are not uploaded.
 
