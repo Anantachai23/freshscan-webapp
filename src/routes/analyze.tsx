@@ -419,7 +419,11 @@ function AnalyzePage() {
 
           {started && (
             <>
-              <div className="progress-row" role="img" aria-label={`ข้อมูลครบ ${percent} เปอร์เซ็นต์`}>
+              <div
+                className="progress-row"
+                role="img"
+                aria-label={`ข้อมูลครบ ${percent} เปอร์เซ็นต์`}
+              >
                 <svg viewBox="0 0 44 44" className="progress-ring" aria-hidden="true">
                   <circle cx="22" cy="22" r="18" />
                   <circle
